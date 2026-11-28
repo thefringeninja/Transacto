@@ -86,6 +86,14 @@ public class ChartOfAccounts : IPlugin {
 				_ => readModel.ChartOfAccounts
 			}
 		})
+		.AddSingleton<GetChartOfAccountsAsync>(provider => {
+			var database = provider.GetRequiredService<InMemoryProjectionDatabase>();
+
+			return _ => new ValueTask<ImmutableSortedDictionary<int, AccountInfo>>(database.Get<ReadModel>() switch {
+				Some<ReadModel> some => some.Value.ChartOfAccounts,
+				_ => ImmutableSortedDictionary<int, AccountInfo>.Empty
+			});
+		})
 		.AddSingleton<ChartOfAccountsRepresentation>()
 		.AddSingleton<ChartOfAccountsSearchResultsRepresentation>();
 
