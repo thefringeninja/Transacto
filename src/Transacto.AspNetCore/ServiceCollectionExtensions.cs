@@ -22,6 +22,7 @@ using Transacto.Infrastructure.EventStore;
 using Transacto.Infrastructure.Npgsql;
 using Transacto.Infrastructure.SqlStreamStore;
 using Transacto.Plugins;
+using Transacto.Plugins.ChartOfAccounts;
 using Transacto.Plugins.GeneralLedger;
 
 namespace Transacto;
@@ -102,7 +103,10 @@ public static partial class WebApplicationBuilderExtensions {
 				.AddSingleton<IndexRepresentation>()
 				.AddSingleton<GetCurrentPeriodAsync>(provider =>
 					provider.GetRequiredKeyedService<IServiceProvider>(Standard.GeneralLedger)
-						.GetRequiredService<GetCurrentPeriodAsync>());
+						.GetRequiredService<GetCurrentPeriodAsync>())
+				.AddSingleton<GetChartOfAccountsAsync>(provider =>
+					provider.GetRequiredKeyedService<IServiceProvider>(Standard.ChartOfAccounts)
+						.GetRequiredService<GetChartOfAccountsAsync>());
 
 			_ = allPlugins.Aggregate(services,
 				(services, plugin) => {
