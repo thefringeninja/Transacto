@@ -95,6 +95,7 @@ public class ChartOfAccounts : AggregateRoot, IAggregateRoot<ChartOfAccounts> {
 
 	public void DeactivateAccount(AccountNumber accountNumber) {
 		MustContainAccountNumber(accountNumber);
+		MustNotBeControlAccount(accountNumber);
 
 		if (IsInactive(accountNumber)) {
 			return;
@@ -147,6 +148,15 @@ public class ChartOfAccounts : AggregateRoot, IAggregateRoot<ChartOfAccounts> {
 	private void MustContainAccountNumber(AccountNumber accountNumber) {
 		if (!_state.Accounts.ContainsKey(accountNumber)) {
 			throw new AccountNotFoundException(accountNumber);
+		}
+	}
+
+	private void MustNotBeControlAccount(AccountNumber accountNumber) {
+		if (accountNumber == _state.Settings.AccountsPayable
+			|| accountNumber == _state.Settings.AccountsReceivable
+			|| accountNumber == _state.Settings.RetainedEarnings) {
+			throw new ControlAccountCannotBeDeactivatedException(accountNumber, 
+				_state.Accounts[accountNumber].Account.AccountName);
 		}
 	}
 
