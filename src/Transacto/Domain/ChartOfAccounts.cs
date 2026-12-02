@@ -127,11 +127,15 @@ public class ChartOfAccounts : AggregateRoot, IAggregateRoot<ChartOfAccounts> {
 	}
 
 	public void MustBeActive(AccountNumber accountNumber) {
-		if (_state.Accounts[accountNumber].IsActive) {
+		if (!_state.Accounts.TryGetValue(accountNumber, out var account)) {
+			throw new AccountNotFoundException(accountNumber);
+		}
+
+		if (account.IsActive) {
 			return;
 		}
 
-		throw new Exception();
+		throw new AccountDeactivatedException(accountNumber);
 	}
 
 	private void MustNotContainAccountNumber(AccountNumber accountNumber) {
