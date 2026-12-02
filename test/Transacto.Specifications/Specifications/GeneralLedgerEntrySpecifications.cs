@@ -123,7 +123,7 @@ public static class GeneralLedgerEntrySpecifications {
 			BusinessTransaction = new TestTransaction([new Debit(accountNumber, Money.Zero)]),
 			CreatedOn = openedOn
 		})
-		.Throws(new AccountDeactivatedException(accountNumber)));
+		.Throws(new AccountNotFoundException(accountNumber)));
 
 	public class ApplyingCreditToNonExistingAccountThrows(
 		GeneralLedgerEntryIdentifier generalLedgerEntryIdentifier,
@@ -149,7 +149,7 @@ public static class GeneralLedgerEntrySpecifications {
 			BusinessTransaction = new TestTransaction(credits: [new Credit(accountNumber, Money.Zero)]),
 			CreatedOn = openedOn
 		})
-		.Throws(new AccountDeactivatedException(accountNumber)));
+		.Throws(new AccountNotFoundException(accountNumber)));
 
 	public class EntryNotInBalanceThrows(
 		GeneralLedgerEntryIdentifier generalLedgerEntryIdentifier,

@@ -37,6 +37,18 @@ public class ChartOfAccountsIntegrationTests(TextWriter textWriter) : Integratio
 		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 	}
 
+	public async Task renaming_an_undefined_account_returns_conflict() {
+		await SetupChartOfAccounts();
+
+		var ex = await Assert.ThrowsAsync<HttpRequestException>(() => HttpClient.SendCommand("/chart-of-accounts",
+			new RenameAccount {
+				AccountNumber = 1999,
+				NewAccountName = "Undefined Account"
+			}, TransactoHttpSerializerOptions.Commands));
+
+		Assert.Equal(HttpStatusCode.Conflict, ex.StatusCode);
+	}
+
 	private async Task<Checkpoint> SetupChartOfAccounts() {
 		Checkpoint checkpoint = Checkpoint.None;
 
