@@ -295,6 +295,60 @@ public static class ChartOfAccountsSpecifications {
 		})
 		.Throws(new AccountNotFoundException(secondAccountNumber)));
 
+	public class DeactivatingAccountsReceivableThrows(AssetAccount ar, LiabilityAccount ap, EquityAccount re) 
+		: ExceptionSpecification(new Scenario()
+		.Given(ChartOfAccounts.Identifier, new ChartOfAccountsConfigured {
+			AccountNumberWidth = AccountNumberWidth.Min.ToInt32(),
+			AccountsReceivable = ar.AccountNumber.ToInt32(),
+			AccountsPayable = ap.AccountNumber.ToInt32(),
+			RetainedEarnings = re.AccountNumber.ToInt32()
+		})
+		.Given(ChartOfAccounts.Identifier, new AccountDefined {
+			AccountName = ar.AccountName.ToString(),
+			AccountNumber = ar.AccountNumber.ToInt32(),
+			CashFlowCategory = CashFlowCategoryType.Operations
+		})
+		.When(new DeactivateAccount {
+			AccountNumber = ar.AccountNumber.ToInt32()
+		})
+		.Throws(new ControlAccountCannotBeDeactivatedException(ar.AccountNumber, ar.AccountName)));
+
+	public class DeactivatingAccountsPayableThrows(AssetAccount ar, LiabilityAccount ap, EquityAccount re) 
+		: ExceptionSpecification(new Scenario()
+		.Given(ChartOfAccounts.Identifier, new ChartOfAccountsConfigured {
+			AccountNumberWidth = AccountNumberWidth.Min.ToInt32(),
+			AccountsReceivable = ar.AccountNumber.ToInt32(),
+			AccountsPayable = ap.AccountNumber.ToInt32(),
+			RetainedEarnings = re.AccountNumber.ToInt32()
+		})
+		.Given(ChartOfAccounts.Identifier, new AccountDefined {
+			AccountName = ap.AccountName.ToString(),
+			AccountNumber = ap.AccountNumber.ToInt32(),
+			CashFlowCategory = CashFlowCategoryType.Operations
+		})
+		.When(new DeactivateAccount {
+			AccountNumber = ap.AccountNumber.ToInt32()
+		})
+		.Throws(new ControlAccountCannotBeDeactivatedException(ap.AccountNumber, ap.AccountName)));
+
+	public class DeactivatingRetainedEarningsThrows(AssetAccount ar, LiabilityAccount ap, EquityAccount re) 
+		: ExceptionSpecification(new Scenario()
+		.Given(ChartOfAccounts.Identifier, new ChartOfAccountsConfigured {
+			AccountNumberWidth = AccountNumberWidth.Min.ToInt32(),
+			AccountsReceivable = ar.AccountNumber.ToInt32(),
+			AccountsPayable = ap.AccountNumber.ToInt32(),
+			RetainedEarnings = re.AccountNumber.ToInt32()
+		})
+		.Given(ChartOfAccounts.Identifier, new AccountDefined {
+			AccountName = re.AccountName.ToString(),
+			AccountNumber = re.AccountNumber.ToInt32(),
+			CashFlowCategory = CashFlowCategoryType.Finance
+		})
+		.When(new DeactivateAccount {
+			AccountNumber = re.AccountNumber.ToInt32()
+		})
+		.Throws(new ControlAccountCannotBeDeactivatedException(re.AccountNumber, re.AccountName)));
+
 	public class ReactivatingAnAccountWhenNoAccountDefinedThrows(AccountNumber accountNumber)
 		: ExceptionSpecification(new Scenario()
 			.GivenNone()

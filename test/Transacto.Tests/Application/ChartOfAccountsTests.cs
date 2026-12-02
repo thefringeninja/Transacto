@@ -96,6 +96,18 @@ public class ChartOfAccountsTests {
 			.Assert(_handler, _facts);
 
 	[AutoFixtureData]
+	public Task deactivating_accounts_receivable_throws(AssetAccount ar, LiabilityAccount ap, EquityAccount re) =>
+		new DeactivatingAccountsReceivableThrows(ar, ap, re).Assert(_handler, _facts);
+
+	[AutoFixtureData]
+	public Task deactivating_accounts_payable_throws(AssetAccount ar, LiabilityAccount ap, EquityAccount re) =>
+		new DeactivatingAccountsPayableThrows(ar, ap, re).Assert(_handler, _facts);
+
+	[AutoFixtureData]
+	public Task deactivating_retained_earnings_throws(AssetAccount ar, LiabilityAccount ap, EquityAccount re) =>
+		new DeactivatingRetainedEarningsThrows(ar, ap, re).Assert(_handler, _facts);
+
+	[AutoFixtureData]
 	public Task reactivating_an_account_when_no_account_defined_throws(AccountNumber accountNumber) =>
 		new ReactivatingAnAccountWhenNoAccountDefinedThrows(accountNumber).Assert(_handler, _facts);
 
