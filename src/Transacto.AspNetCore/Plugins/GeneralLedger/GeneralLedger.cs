@@ -166,10 +166,6 @@ internal class GeneralLedger : IPlugin {
 		.AddProcessManager<GeneralLedgerEntrySequenceNumberAllocatorModule>(
 			"generalLedgerEntrySequenceNumberAllocatorCheckpoint");
 
-	private record DeactivatedAccounts : MemoryReadModel {
-		public ImmutableHashSet<int> AccountNumbers { get; init; } = ImmutableHashSet<int>.Empty;
-	}
-
 	private record UnclosedGeneralLedgerEntries : MemoryReadModel {
 		public ImmutableHashSet<Guid> NotClosed { get; init; } = ImmutableHashSet<Guid>.Empty;
 
