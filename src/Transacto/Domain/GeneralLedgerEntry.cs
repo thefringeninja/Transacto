@@ -48,10 +48,10 @@ public class GeneralLedgerEntry : AggregateRoot, IAggregateRoot<GeneralLedgerEnt
 		foreach (var item in businessTransaction.GetTransactionItems(chartOfAccounts)) {
 			switch (item) {
 				case Credit credit:
-					ApplyCredit(credit, chartOfAccounts.IsInactive);
+					ApplyCredit(credit, chartOfAccounts.MustBeActive);
 					break;
 				case Debit debit:
-					ApplyDebit(debit, chartOfAccounts.IsInactive);
+					ApplyDebit(debit, chartOfAccounts.MustBeActive);
 					break;
 			}
 		}
@@ -84,12 +84,10 @@ public class GeneralLedgerEntry : AggregateRoot, IAggregateRoot<GeneralLedgerEnt
 		_ => _state
 	};
 
-	public void ApplyCredit(Credit credit, AccountIsDeactivated accountIsDeactivated) {
+	public void ApplyCredit(Credit credit, AccountMustBeActive accountMustBeDeactivated) {
 		MustNotBePosted();
 
-		if (accountIsDeactivated(credit.AccountNumber)) {
-			throw new AccountDeactivatedException(credit.AccountNumber);
-		}
+		accountMustBeDeactivated(credit.AccountNumber);
 
 		Apply(new CreditApplied {
 			GeneralLedgerEntryId = _state.Identifier.ToGuid(),
@@ -98,12 +96,10 @@ public class GeneralLedgerEntry : AggregateRoot, IAggregateRoot<GeneralLedgerEnt
 		});
 	}
 
-	public void ApplyDebit(Debit debit, AccountIsDeactivated accountIsDeactivated) {
+	public void ApplyDebit(Debit debit, AccountMustBeActive accountMustBeDeactivated) {
 		MustNotBePosted();
 
-		if (accountIsDeactivated(debit.AccountNumber)) {
-			throw new AccountDeactivatedException(debit.AccountNumber);
-		}
+		accountMustBeDeactivated(debit.AccountNumber);
 
 		Apply(new DebitApplied {
 			GeneralLedgerEntryId = _state.Identifier.ToGuid(),
