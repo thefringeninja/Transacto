@@ -24,7 +24,7 @@
 		},
 		"purchaseOrderReference": {
 			"title": "Reference Number",
-			"type": "string"
+			"type": ["string", "null"]
 		},
 		"purchaseOrderNumber": {
 			"title": "Purchase Order Number",

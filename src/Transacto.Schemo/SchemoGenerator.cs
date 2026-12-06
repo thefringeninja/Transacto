@@ -7,9 +7,6 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
-using NJsonSchema;
-using NJsonSchema.CodeGeneration.CSharp;
-using NJsonSchema.Generation;
 
 namespace Transacto.Schemo;
 
@@ -79,18 +76,10 @@ public class SchemoGenerator : IIncrementalGenerator {
 			.Combine(rootNamespaceProvider)
 			.Combine(businessTransactions);
 
-		var resolverFactory = (JsonSchema jsonSchema) => new JsonReferenceResolver(new JsonSchemaResolver(jsonSchema,
-			new SystemTextJsonSchemaGeneratorSettings {
-				TypeNameGenerator = new TypeNameGenerator(),
-			}));
-
 		context.RegisterSourceOutput(inputs, (spc, tuple) => {
 			var (((compilation, allItems), rootNamespace), transactions) = tuple;
 
-			var rewriter = new RewriteClassesToRecords();
-
 			var generatedTrees = new List<SyntaxTree>();
-			var pendingSources = new List<(string hint, SourceText text)>();
 			var contextNames = new List<string>();
 
 			var parseOptions = (CSharpParseOptions)compilation.SyntaxTrees.First().Options;
@@ -105,64 +94,53 @@ public class SchemoGenerator : IIncrementalGenerator {
 						DiagnosticSeverity.Info,
 						true),
 					Location.None));
+			}
 
-				var schema = JsonSchema.FromFileAsync(item.path,
-					resolverFactory,
-					spc.CancellationToken).Result;
+			var unionsSupported =
+				compilation.GetTypeByMetadataName("System.Runtime.CompilerServices.UnionAttribute") is not null;
 
-				try {
-					var generator = new CSharpGenerator(schema, new CodeGeneratorSettings {
-						Namespace = item.@namespace
-					});
+			var emittedRecords = new List<string>();
+			try {
+				var emitter = new SchemaEmitter(
+					allItems.Select(item => new SchemaItem(item.name, item.path, item.@namespace, item.source)).ToList(),
+					unionsSupported);
+				var files = emitter.Emit();
 
-					var sourceCode = new StringBuilder()
-						.Append($"// {(item.@namespace, item.name, item.path)}")
-						.Append(generator.GenerateFile())
-						.ToString();
-
-					var syntaxTree = CSharpSyntaxTree.ParseText(sourceCode);
-
-					var result = rewriter.Visit(syntaxTree.GetCompilationUnitRoot());
-
-					if (result is null) {
-						continue;
-					}
-
-
-					var sourceText = result.NormalizeWhitespace().GetText(Encoding.UTF8);
-
-					pendingSources.Add((item.subpath, sourceText));
-
-					generatedTrees.Add(CSharpSyntaxTree.ParseText(sourceText, parseOptions));
-				} catch (Exception ex) {
+				foreach (var diagnostic in emitter.Diagnostics) {
 					spc.ReportDiagnostic(Diagnostic.Create(
 						new DiagnosticDescriptor(
-							"SCHEMOO002",
-							"Schema generation error",
-							$"Failed to generate schema {item.name}: {ex.Message.Replace("\\r", "").Replace("\\n", "")}",
+							diagnostic.Id,
+							diagnostic.Title,
+							diagnostic.Message,
 							nameof(SchemoGenerator),
-							DiagnosticSeverity.Error,
+							diagnostic.IsError ? DiagnosticSeverity.Error : DiagnosticSeverity.Warning,
 							true),
 						Location.None));
 				}
+
+				foreach (var file in files) {
+					var sourceText = SourceText.From(file.Source, Encoding.UTF8);
+					spc.AddSource(file.HintName, sourceText);
+					generatedTrees.Add(CSharpSyntaxTree.ParseText(sourceText, parseOptions));
+					emittedRecords.AddRange(file.JsonTypes);
+				}
+			} catch (Exception ex) {
+				spc.ReportDiagnostic(Diagnostic.Create(
+					new DiagnosticDescriptor(
+						"SCHEMOO002",
+						"Schema generation error",
+						$"Failed to generate schemas: {ex.Message.Replace("\r", "").Replace("\n", "")}",
+						nameof(SchemoGenerator),
+						DiagnosticSeverity.Error,
+						true),
+					Location.None));
 			}
 
-			foreach (var (hint, text) in pendingSources) {
-				spc.AddSource(hint, text);
-			}
-
-			if (pendingSources.Count > 0) {
-				var allRecordNames = generatedTrees
-					.SelectMany(t => t.GetCompilationUnitRoot().DescendantNodes().OfType<RecordDeclarationSyntax>())
-					.Select(r => {
-						var ns = r.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault()?.Name.ToString();
-						return ns is not null ? $"{ns}.{r.Identifier.Text}" : r.Identifier.Text;
-					});
-
+			if (emittedRecords.Count > 0) {
 				var contextSource = new StringBuilder();
 				contextSource.AppendLine("using System.Text.Json.Serialization;").AppendLine();
 				contextSource.Append("namespace ").Append(rootNamespace).Append(';').AppendLine();
-				foreach (var name in allRecordNames)
+				foreach (var name in emittedRecords)
 					contextSource.AppendLine($"[JsonSerializable(typeof({name}))]");
 				contextSource.AppendLine("partial class GeneratedJsonContext : JsonSerializerContext { }");
 
@@ -225,128 +203,5 @@ public class SchemoGenerator : IIncrementalGenerator {
 				}
 			}
 		});
-	}
-
-	private class TypeNameGenerator : ITypeNameGenerator {
-		public string Generate(JsonSchema schema, string? typeNameHint, IEnumerable<string> reservedTypeNames) {
-			return schema.Title?.Replace(" ", string.Empty)!;
-		}
-	}
-
-	private class RewriteClassesToRecords : CSharpSyntaxRewriter {
-		private readonly HashSet<string> _names = [];
-
-		public override SyntaxNode? Visit(SyntaxNode? node) {
-			if (node is not BaseTypeDeclarationSyntax typeNode) {
-				return base.Visit(node);
-			}
-
-			Stack<string> s = [];
-
-			s.Push(typeNode.Identifier.ToString());
-
-			SyntaxNode current = typeNode;
-
-			while (current.Parent is { } parent) {
-				if (parent is TypeDeclarationSyntax t) {
-					s.Push(t.Identifier.ToString());
-					current = parent;
-				} else if (parent is NamespaceDeclarationSyntax n) {
-					s.Push(n.Name.ToString());
-					current = parent;
-				} else {
-					break;
-				}
-			}
-
-			var builder = new StringBuilder(s.Pop());
-			while (s.Count > 0) {
-				builder.Append('.').Append(s.Pop());
-			}
-
-			var name = builder.ToString();
-
-			if (!_names.Add(name)) {
-				return null;
-			}
-
-			return base.Visit(node);
-		}
-
-		public override SyntaxNode? VisitNamespaceDeclaration(NamespaceDeclarationSyntax node) {
-			var visited = (NamespaceDeclarationSyntax)base.VisitNamespaceDeclaration(node)!;
-
-			return SyntaxFactory.FileScopedNamespaceDeclaration(visited.Name)
-				.WithMembers(visited.Members)
-				.WithUsings(visited.Usings)
-				.WithLeadingTrivia(visited.GetLeadingTrivia())
-				.WithTrailingTrivia(visited.GetTrailingTrivia());
-		}
-
-		public override SyntaxNode? VisitRecordDeclaration(RecordDeclarationSyntax node) =>
-			SyntaxFactory.RecordDeclaration(
-					node.AttributeLists,
-					node.Modifiers,
-					SyntaxFactory.Token(SyntaxKind.RecordKeyword),
-					node.Identifier,
-					node.TypeParameterList, null, node.BaseList, node.ConstraintClauses,
-					SyntaxFactory.Token(SyntaxKind.OpenBraceToken), default,
-					SyntaxFactory.Token(SyntaxKind.CloseBraceToken), node.SemicolonToken)
-				.AddMembers(node.Members.OfType<PropertyDeclarationSyntax>().Select(BuildProperty).Where(member =>
-					member switch {
-						{ } p => p.Identifier.Text != "AdditionalProperties",
-						_ => true
-					}).ToArray())
-				.NormalizeWhitespace();
-
-		private static PropertyDeclarationSyntax BuildProperty(PropertyDeclarationSyntax prop) =>
-			SyntaxFactory
-				.PropertyDeclaration(prop.Type, prop.Identifier)
-				.AddModifiers([.. prop.Modifiers])
-				.AddAttributeLists([.. WithoutRegularExpressionOnNonStrings(prop)])
-				.AddAccessorListAccessors(
-					SyntaxFactory.AccessorDeclaration(SyntaxKind.GetAccessorDeclaration)
-						.WithSemicolonToken(SyntaxFactory.Token(SyntaxKind.SemicolonToken)),
-					SyntaxFactory.AccessorDeclaration(SyntaxKind.InitAccessorDeclaration)
-						.WithSemicolonToken(SyntaxFactory.Token(SyntaxKind.SemicolonToken)));
-
-		// `format: uuid` + `pattern` yields a Guid property carrying a RegularExpression attribute,
-		// which makes AutoFixture generate a string for it.
-		private static IEnumerable<AttributeListSyntax> WithoutRegularExpressionOnNonStrings(
-			PropertyDeclarationSyntax prop) {
-			if (prop.Type.ToString() is "string" or "string?") {
-				return prop.AttributeLists;
-			}
-
-			return prop.AttributeLists
-				.Select(list => list.WithAttributes(SyntaxFactory.SeparatedList(list.Attributes.Where(attribute =>
-					attribute.Name.ToString() is not (
-						"RegularExpression"
-						or "RegularExpressionAttribute"
-						or "System.ComponentModel.DataAnnotations.RegularExpression"
-						or "System.ComponentModel.DataAnnotations.RegularExpressionAttribute")))))
-				.Where(list => list.Attributes.Count > 0);
-		}
-	}
-
-	private class CodeGeneratorSettings : CSharpGeneratorSettings {
-		public CodeGeneratorSettings() {
-			ClassStyle = CSharpClassStyle.Record;
-			SchemaType = SchemaType.OpenApi3;
-			JsonLibrary = CSharpJsonLibrary.SystemTextJson;
-			ArrayType = "System.Collections.Immutable.ImmutableArray";
-			ArrayInstanceType = "System.Collections.Immutable.ImmutableArray";
-			DictionaryType = "System.Collections.Immutable.ImmutableSortedDictionary";
-			DictionaryInstanceType = "System.Collections.Immutable.ImmutableSortedDictionary";
-			DateType = "NodaTime.LocalDate";
-			DateTimeType = "NodaTime.OffsetDate";
-			GenerateDataAnnotations = true;
-			UseRequiredKeyword = true;
-			SortConstructorParameters = false;
-			GenerateDefaultValues = true;
-			PropertySetterAccessModifier = "init";
-			GenerateNativeRecords = true;
-			TypeNameGenerator = new TypeNameGenerator();
-		}
 	}
 }
