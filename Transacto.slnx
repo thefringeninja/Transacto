@@ -24,6 +24,7 @@
 	<Folder Name="/test/">
 		<File Path="test/Directory.Build.props" />
 		<Project Path="test/Transacto.IntegrationTests/Transacto.IntegrationTests.csproj" />
+		<Project Path="test/Transacto.Schemo.Tests/Transacto.Schemo.Tests.csproj" />
 		<Project Path="test/Transacto.Specifications/Transacto.Specifications.csproj" />
 		<Project Path="test/Transacto.Tests/Transacto.Tests.csproj" />
 	</Folder>

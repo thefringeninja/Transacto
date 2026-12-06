@@ -141,14 +141,14 @@ internal sealed class SchemaEmitter {
 				declared.Add(declaration);
 				break;
 			case Kind.Array:
-				if (declaration.ArrayItemsType() is { } items) {
-					Collect(items.ReducedType, owner, declared, seen);
+				if (ItemsOf(declaration) is { } items) {
+					Collect(items, owner, declared, seen);
 				}
 
 				break;
 			case Kind.Map:
-				if (declaration.FallbackObjectPropertyType() is { } value) {
-					Collect(value.ReducedType, owner, declared, seen);
+				if (MapValueOf(declaration) is { } value) {
+					Collect(value, owner, declared, seen);
 				}
 
 				break;
@@ -166,7 +166,7 @@ internal sealed class SchemaEmitter {
 		}
 
 		if ((core & CoreTypes.Object) != 0 && core != CoreTypes.Any || declaration.HasPropertyDeclarations) {
-			if (declaration.IsMapObject() && !declaration.HasPropertyDeclarations) {
+			if (MapValueOf(declaration) is not null && !declaration.HasPropertyDeclarations) {
 				return Kind.Map;
 			}
 
@@ -182,6 +182,50 @@ internal sealed class SchemaEmitter {
 		}
 
 		return Kind.Primitive;
+	}
+
+	// Corvus only reports the items of a declaration that permits exactly one core type, so `["array","null"]`
+	// reads as having none. The keyword itself is not gated, so ask it directly for that one case.
+	private static TypeDeclaration? ItemsOf(TypeDeclaration declaration) {
+		if (declaration.ArrayItemsType() is { } items) {
+			return items.ReducedType;
+		}
+
+		if (!IsSingleTypeOrNull(declaration)) {
+			return null;
+		}
+
+		foreach (var keyword in declaration.Keywords().OfType<IArrayItemsTypeProviderKeyword>()) {
+			if (keyword.TryGetArrayItemsType(declaration, out var found) && found is not null) {
+				return found.ReducedType;
+			}
+		}
+
+		return null;
+	}
+
+	// The same gate applies to the value type of a map; see ItemsOf.
+	private static TypeDeclaration? MapValueOf(TypeDeclaration declaration) {
+		if (declaration.FallbackObjectPropertyType() is { } value) {
+			return value.ReducedType;
+		}
+
+		if (!IsSingleTypeOrNull(declaration)) {
+			return null;
+		}
+
+		foreach (var keyword in declaration.Keywords().OfType<IFallbackObjectPropertyTypeProviderKeyword>()) {
+			if (keyword.TryGetFallbackObjectPropertyType(declaration, out var found) && found is not null) {
+				return found.ReducedType;
+			}
+		}
+
+		return null;
+	}
+
+	private static bool IsSingleTypeOrNull(TypeDeclaration declaration) {
+		var all = declaration.ImpliedCoreTypes();
+		return (all & CoreTypes.Null) != 0 && (all & ~CoreTypes.Null).CountTypes() == 1;
 	}
 
 	private static IReadOnlyList<TypeDeclaration> Branches(TypeDeclaration declaration) {
@@ -260,6 +304,9 @@ internal sealed class SchemaEmitter {
 			}
 
 			builder.Append("\t[System.Runtime.Serialization.EnumMember(Value = @\"")
+				.Append(value.Replace("\"", "\"\"")).Append("\")]\n");
+			// System.Text.Json ignores EnumMember; without this the enum is written as its PascalCase member name.
+			builder.Append("\t[System.Text.Json.Serialization.JsonStringEnumMemberName(@\"")
 				.Append(value.Replace("\"", "\"\"")).Append("\")]\n");
 			builder.Append('\t').Append(member).Append(" = ").Append(index++.ToString(CultureInfo.InvariantCulture))
 				.Append(",\n");
@@ -532,12 +579,12 @@ internal sealed class SchemaEmitter {
 			case Kind.Enum:
 				return QualifiedName(declaration, from);
 			case Kind.Array:
-				var items = declaration.ArrayItemsType();
-				var itemType = items is null ? "object" : TypeOf(items.ReducedType, from);
+				var items = ItemsOf(declaration);
+				var itemType = items is null ? "object" : TypeOf(items, from);
 				return $"{Immutable}.ImmutableArray<{itemType}>";
 			case Kind.Map:
-				var value = declaration.FallbackObjectPropertyType();
-				var valueType = value is null ? "object" : TypeOf(value.ReducedType, from);
+				var value = MapValueOf(declaration);
+				var valueType = value is null ? "object" : TypeOf(value, from);
 				return $"{Immutable}.ImmutableSortedDictionary<string, {valueType}>";
 		}
 
