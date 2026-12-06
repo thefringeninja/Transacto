@@ -100,20 +100,24 @@ public partial class InMemoryProjectionHost(
 				continue;
 			}
 
-			_state.UpdateAll((value, position) => value
-				.End(FromAll.After(position))
-				.Checkpoint(FromAll.After(position)), resolvedEvent.Event.Position);
+			// Last is about what exists, so it moves as soon as we see the event. Current is about what the read
+			// model reflects, so it only moves once the event has been projected: waiters read the read model as soon
+			// as Current reaches their checkpoint.
+			_state.UpdateAll((value, position) => value.End(FromAll.After(position)), resolvedEvent.Event.Position);
 
 			using var ers = logger.BeginScope(Scopes.EventRecord.From(resolvedEvent.Event));
 
-			if (!messageTypeMapper.TryMap(resolvedEvent.Event.EventType, out var type)) {
+			if (messageTypeMapper.TryMap(resolvedEvent.Event.EventType, out var type)) {
+				var e = JsonSerializer.Deserialize(resolvedEvent.Event.Data.Span, type,
+					TransactoSerializerOptions.Messages)!;
+
+				await _projector.ProjectAsync(target, new Envelope(e, resolvedEvent.OriginalEvent.Position), ct);
+			} else {
 				LogDidNotUnderstandMessageType(logger, resolvedEvent.Event.EventType);
-				continue;
 			}
 
-			var e = JsonSerializer.Deserialize(resolvedEvent.Event.Data.Span, type, TransactoSerializerOptions.Messages)!;
-
-			await _projector.ProjectAsync(target, new Envelope(e, resolvedEvent.OriginalEvent.Position), ct);
+			_state.UpdateAll((value, position) => value.Checkpoint(FromAll.After(position)),
+				resolvedEvent.Event.Position);
 		}
 	}
 
