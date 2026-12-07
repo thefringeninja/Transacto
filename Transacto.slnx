@@ -6,8 +6,8 @@
 	<Folder Name="/examples/" />
 	<Folder Name="/examples/SomeCompany/" />
 	<Folder Name="/examples/SomeCompany/src/">
-		<Project Path="examples/SomeCompany/src/SomeCompany/SomeCompany.csproj" />
-		<Project Path="examples/SomeCompany/src/StandardProjections/StandardProjections.csproj" />
+		<!--<Project Path="examples/SomeCompany/src/SomeCompany/SomeCompany.csproj" />-->
+		<!--<Project Path="examples/SomeCompany/src/StandardProjections/StandardProjections.csproj" />-->
 	</Folder>
 	<Folder Name="/src/">
 		<Project Path="src/transacto-omehcs/transacto-omehcs.csproj" />
