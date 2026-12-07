@@ -8,7 +8,7 @@ internal static class BusinessTransactionExtensions {
 		return businessTransaction switch {
 			JournalEntry entry => entry,
 			_ => new JournalEntry {
-				Items = [..Items(businessTransaction)]
+				Items = [.. Items(businessTransaction)]
 			}
 		};
 

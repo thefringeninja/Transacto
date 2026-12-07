@@ -1,6 +1,6 @@
+using System.Diagnostics;
 using Grpc.Core;
 using Grpc.Core.Interceptors;
-using System.Diagnostics;
 
 namespace Transacto.Infrastructure.EventStore;
 
@@ -41,7 +41,7 @@ public class DebuggerDeadlineInterceptor : Interceptor {
 		return continuation(modifiedContext);
 	}
 
-	private ClientInterceptorContext<TRequest, TResponse> ModifyDeadlineIfDebugging<TRequest, TResponse>(
+	private static ClientInterceptorContext<TRequest, TResponse> ModifyDeadlineIfDebugging<TRequest, TResponse>(
 		ClientInterceptorContext<TRequest, TResponse> context)
 		where TRequest : class
 		where TResponse : class {

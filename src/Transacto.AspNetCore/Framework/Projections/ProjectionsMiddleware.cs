@@ -9,6 +9,7 @@ using Transacto.Framework.Http;
 using Transacto.Framework.Http.Html;
 
 namespace Transacto.Framework.Projections;
+
 public static class ProjectionsMiddleware {
 	public static IApplicationBuilder UseProjectionStatus(this IApplicationBuilder app) =>
 		app.Map("/projections", inner => inner.UseRouting().UseEndpoints(ep => {
@@ -24,21 +25,21 @@ public static class ProjectionsMiddleware {
 			ep.MapGet("{name}",
 				(string name, HttpContext context,
 					[FromServices] ProjectionsController projectionsController) => {
-					if (context.Request.Headers.Accept.Contains("text/event-stream")) {
-						return Results.ObservableServerSentEvents(
-							projectionsController.Observe(name, context.RequestAborted));
-					}
+						if (context.Request.Headers.Accept.Contains("text/event-stream")) {
+							return Results.ObservableServerSentEvents(
+								projectionsController.Observe(name, context.RequestAborted));
+						}
 
-					return Results.Hal(projectionsController.State[name], Checkpoint.None,
-						new ProjectionStateRepresentation());
-				});
+						return Results.Hal(projectionsController.State[name], Checkpoint.None,
+							new ProjectionStateRepresentation());
+					});
 			ep.MapDelete("{name}", async (string name,
 				[FromServices] ProjectionsController projectionsController,
 				[FromServices] SiteRoot siteRoot) => {
-				await projectionsController.Delete(name);
+					await projectionsController.Delete(name);
 
-				return Results.SeeOther($"{siteRoot.Uri.AbsolutePath}/projections");
-			});
+					return Results.SeeOther($"{siteRoot.Uri.AbsolutePath}/projections");
+				});
 		}));
 
 	extension(ConcurrentDictionary<string, ProjectionState> dictionary) {
@@ -74,7 +75,7 @@ public class ProjectionsController(IEnumerable<IProjectionsControl> projections)
 		var cache = new Dictionary<string, ProjectionState>();
 		using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(300));
 
-		Loop:
+Loop:
 		try {
 			await timer.WaitForNextTickAsync(ct);
 		} catch (OperationCanceledException) {
@@ -88,7 +89,7 @@ public class ProjectionsController(IEnumerable<IProjectionsControl> projections)
 				}
 
 				var state = s;
-				
+
 				if (state is { Progress: >= 0.99, Status: ProjectionStatus.CatchingUp }) {
 					state = state with {
 						Status = ProjectionStatus.Live
@@ -113,7 +114,7 @@ public class ProjectionsController(IEnumerable<IProjectionsControl> projections)
 		string name, [EnumeratorCancellation] CancellationToken ct) {
 		using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(300));
 
-		Loop:
+Loop:
 		try {
 			await timer.WaitForNextTickAsync(ct);
 		} catch (OperationCanceledException) {

@@ -7,6 +7,8 @@ using Transacto.Messages;
 namespace Transacto.Infrastructure;
 
 public class CommandSerializerOptionTests {
+	private static readonly JsonSerializerOptions s_indented = new() { WriteIndented = true };
+
 	public void Deserialization() {
 		var property = Guid.NewGuid().ToString();
 		var anotherProperty = Guid.NewGuid().ToString();
@@ -15,8 +17,7 @@ public class CommandSerializerOptionTests {
 		             {
 		             	"property": "{{property}}",
 		             	"businessTransaction": {
-		             		"testBusinessTransaction": {{JsonSerializer.Serialize(new TestBusinessTransaction { TransactionId = transactionId }, new JsonSerializerOptions {
-					             WriteIndented = true })}}
+		             		"testBusinessTransaction": {{JsonSerializer.Serialize(new TestBusinessTransaction { TransactionId = transactionId }, s_indented)}}
 		             	},
 		                 "anotherProperty": "{{anotherProperty}}"
 		             }
@@ -102,13 +103,13 @@ public class CommandSerializerOptionTests {
 		Assert.Equal(entry.Items, journalEntry.Items);
 	}
 
-	private class TestCommand {
+	private sealed class TestCommand {
 		public string AnotherProperty { get; set; } = null!;
 		public string Property { get; set; } = null!;
 		public IBusinessTransaction BusinessTransaction { get; set; } = null!;
 	}
 
-	internal class TestBusinessTransaction : IBusinessTransaction {
+	internal sealed class TestBusinessTransaction : IBusinessTransaction {
 		public Guid TransactionId { get; set; }
 
 		public GeneralLedgerEntrySequenceNumber? SequenceNumber { get; set; }

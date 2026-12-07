@@ -7,7 +7,7 @@ public readonly record struct ProjectionState(
 	string Name,
 	ulong Last,
 	ulong? Current,
-	[property:  JsonConverter(typeof(JsonStringEnumConverter))] ProjectionStatus Status,
+	[property: JsonConverter(typeof(JsonStringEnumConverter))] ProjectionStatus Status,
 	string? ErrorMessage = null) {
 	public double Progress {
 		get {

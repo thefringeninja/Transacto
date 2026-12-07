@@ -14,14 +14,14 @@ public class ProfitAndLoss(AccountingPeriod accountingPeriod, ChartOfAccounts ch
 		foreach (var account in _current.Where(x => x.Balance != Money.Zero)) {
 			switch (account) {
 				case IncomeAccount: {
-					if (account.Balance > Money.Zero) {
-						entry.ApplyDebit(new(account.AccountNumber, account.Balance), AccountMustBeActive.Ignore);
-					} else {
-						entry.ApplyCredit(new(account.AccountNumber, -account.Balance), AccountMustBeActive.Ignore);
-					}
+						if (account.Balance > Money.Zero) {
+							entry.ApplyDebit(new(account.AccountNumber, account.Balance), AccountMustBeActive.Ignore);
+						} else {
+							entry.ApplyCredit(new(account.AccountNumber, -account.Balance), AccountMustBeActive.Ignore);
+						}
 
-					continue;
-				}
+						continue;
+					}
 				case ExpenseAccount:
 					if (account.Balance > Money.Zero) {
 						entry.ApplyCredit(new(account.AccountNumber, account.Balance), AccountMustBeActive.Ignore);

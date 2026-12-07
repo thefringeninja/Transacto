@@ -6,8 +6,7 @@ namespace Transacto.Domain;
 public class PeriodContainsUntransferredEntriesException(
 	AccountingPeriod accountingPeriod,
 	ImmutableArray<GeneralLedgerEntryIdentifier> untransferredGeneralLedgerEntryIdentifiers)
-	: Exception(
-		FormatMessage(accountingPeriod, untransferredGeneralLedgerEntryIdentifiers).ToString()), IFormattableMessage {
+	: Exception(FormattableString.Invariant(FormatMessage(accountingPeriod, untransferredGeneralLedgerEntryIdentifiers))), IFormattableMessage {
 	private static FormattableString FormatMessage(AccountingPeriod accountingPeriod,
 		ImmutableArray<GeneralLedgerEntryIdentifier> untransferredGeneralLedgerEntryIdentifiers) =>
 		$"Period {accountingPeriod} contains un-transferred entries: {string.Join(", ", untransferredGeneralLedgerEntryIdentifiers)}";

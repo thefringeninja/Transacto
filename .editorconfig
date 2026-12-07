@@ -11,6 +11,14 @@ indent_size = 4
 
 # C# files
 [*.{cs,razor}]
+# Documentation file is only generated so IDE0005 works on build
+dotnet_diagnostic.CS1591.severity = none
+
+# These names are the domain language and are used as they are by the tests
+dotnet_diagnostic.CA1710.severity = none
+dotnet_diagnostic.CA1711.severity = none
+dotnet_diagnostic.CA1716.severity = none
+
 # New line preferences
 csharp_new_line_before_open_brace = none
 csharp_new_line_before_catch = false
@@ -18,7 +26,7 @@ csharp_new_line_before_else = false
 csharp_new_line_before_finally = false
 csharp_new_line_before_members_in_anonymous_types = false
 csharp_new_line_before_members_in_object_initializers = false
-csharp_new_line_within_query_expression_clauses = true
+csharp_new_line_between_query_expression_clauses = true
 
 # Indentation preferences
 csharp_indent_block_contents = true
@@ -125,6 +133,9 @@ csharp_space_between_method_declaration_parameter_list_parentheses = false
 csharp_space_between_parentheses = false
 csharp_space_between_square_brackets = false
 
+# IDE0005: Using directive is unnecessary.
+dotnet_diagnostic.IDE0005.severity = warning
+
 [*.{asm,inc}]
 indent_size = 8
 
@@ -144,3 +155,4 @@ indent_size = 8
 
 [*.{yaml, yml, json}]
 indent_size = 2
+

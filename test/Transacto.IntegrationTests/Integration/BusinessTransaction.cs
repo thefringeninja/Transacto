@@ -4,7 +4,7 @@ using Transacto.Domain;
 namespace Transacto.Integration;
 
 [DataContract]
-internal class BusinessTransaction : IBusinessTransaction {
+internal sealed class BusinessTransaction : IBusinessTransaction {
 	[DataMember(Name = "transactionId")] public Guid TransactionId { get; set; }
 	public GeneralLedgerEntrySequenceNumber? SequenceNumber { get; set; }
 	public static GeneralLedgerEntryNumberPrefix Prefix { get; } = new("transaction");

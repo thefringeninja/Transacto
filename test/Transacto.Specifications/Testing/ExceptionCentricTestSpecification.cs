@@ -99,9 +99,12 @@ public class ExceptionCentricTestSpecification {
 	///     <c>true</c> if the specified <see cref="System.Object" /> is equal to this instance; otherwise, <c>false</c>.
 	/// </returns>
 	public override bool Equals(object? obj) {
-		if (ReferenceEquals(null, obj)) return false;
-		if (ReferenceEquals(this, obj)) return true;
-		if (obj.GetType() != GetType()) return false;
+		if (ReferenceEquals(null, obj))
+			return false;
+		if (ReferenceEquals(this, obj))
+			return true;
+		if (obj.GetType() != GetType())
+			return false;
 		return Equals((ExceptionCentricTestSpecification)obj);
 	}
 

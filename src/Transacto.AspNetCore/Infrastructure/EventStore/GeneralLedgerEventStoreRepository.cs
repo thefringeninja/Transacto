@@ -43,7 +43,7 @@ public class GeneralLedgerEventStoreRepository(KurrentDBClient eventStore, IMess
 		foreach (var e in stack) {
 			generalLedger.ReadFromHistory(e);
 		}
-		
+
 		UnitOfWork.Current.Attach(new(GeneralLedger.Identifier, generalLedger,
 			StreamState.StreamRevision(streamPosition)));
 

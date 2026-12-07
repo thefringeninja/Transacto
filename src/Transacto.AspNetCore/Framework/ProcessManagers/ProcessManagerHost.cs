@@ -59,14 +59,14 @@ public partial class ProcessManagerHost(
 		await foreach (var message in subscription.Messages.WithCancellation(ct)) {
 			using var pms = logger.BeginScope(_loggingScope);
 			LogSawMessage(logger, message);
-			if (message is not StreamMessage.Event (var resolvedEvent)) {
+			if (message is not StreamMessage.Event(var resolvedEvent)) {
 				continue;
 			}
 
 			using var ers = logger.BeginScope(Scopes.EventRecord.From(resolvedEvent.Event));
 
 			if (!plugin.ConsumedMessageTypes.TryGetValue(resolvedEvent.Event.EventType, out var type) &&
-			    !messageTypeMapper.TryMap(resolvedEvent.Event.EventType, out type)) {
+				!messageTypeMapper.TryMap(resolvedEvent.Event.EventType, out type)) {
 				LogDidNotUnderstandMessageType(logger);
 				continue;
 			}
@@ -95,8 +95,7 @@ public partial class ProcessManagerHost(
 
 				LogPersistedCheckpoint(logger, checkpoint, checkpointStreamName);
 			} catch (Exception ex) {
-				logger.LogError(ex, "Process manager {processManager} failed to handle message {message}", _name,
-					message.ToString());
+				LogFailedToHandleMessage(logger, ex, _name, message.ToString());
 				throw;
 			}
 		}
@@ -116,6 +115,10 @@ public partial class ProcessManagerHost(
 		"Process manager {processManager} encountered an issue. Will retry after {delay}.")]
 	static partial void LogRetryAfterDelay(ILogger<ProcessManagerHost> logger, Exception ex, string processManager,
 		TimeSpan delay);
+
+	[LoggerMessage(LogLevel.Error, "Process manager {processManager} failed to handle message {message}")]
+	static partial void LogFailedToHandleMessage(ILogger<ProcessManagerHost> logger, Exception ex, string processManager,
+		string? message);
 
 	[LoggerMessage(LogLevel.Trace, "Operation cancelled.")]
 	static partial void LogOperationCancelled(ILogger<ProcessManagerHost> logger);

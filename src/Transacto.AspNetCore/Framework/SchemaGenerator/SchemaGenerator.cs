@@ -24,7 +24,7 @@ public class SchemaGenerator : IPlugin {
 		});
 	}
 
-	private class SchemaRepresentation : Hal<Type>, IHalState<Type> {
+	private sealed class SchemaRepresentation : Hal<Type>, IHalState<Type> {
 		private readonly SystemTextJsonSchemaGeneratorSettings _settings;
 
 		public SchemaRepresentation() {
@@ -54,6 +54,6 @@ public class SchemaGenerator : IPlugin {
 
 		public object StateFor(Type? resource) => resource is null
 			? new object()
-			: JsonDocument.Parse(JsonSchema.FromType(resource, _settings).ToJson()).RootElement;
+			: JsonElement.Parse(JsonSchema.FromType(resource, _settings).ToJson());
 	}
 }

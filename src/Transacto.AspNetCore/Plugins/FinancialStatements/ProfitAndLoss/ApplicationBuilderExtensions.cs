@@ -13,23 +13,23 @@ namespace Microsoft.AspNetCore.Builder;
 
 static partial class ApplicationBuilderExtensions {
 	public static IEndpointRouteBuilder UseProfitAndLoss(this IEndpointRouteBuilder builder) {
-		var cachePolicy = CachePolicies.Range(builder.ServiceProvider.GetRequiredService<GetCurrentPeriodAsync>()); 
+		var cachePolicy = CachePolicies.Range(builder.ServiceProvider.GetRequiredService<GetCurrentPeriodAsync>());
 		builder.MapGet("",
 			async ([FromQuery(Name = "starting-on")] ParseableLocalDate[] startingOn,
 				[FromQuery] ParseablePeriod[] period,
 				[FromServices] GetProfitAndLossReportsAsync getProfitAndLossReportsAsync,
 				[FromServices] ProfitAndLossReportsRepresentation representation,
 				CancellationToken ct) => {
-				var reportRanges = new (LocalDate, Period)[Math.Min(startingOn.Length, period.Length)];
+					var reportRanges = new (LocalDate, Period)[Math.Min(startingOn.Length, period.Length)];
 
-				for (var i = 0; i < reportRanges.Length; i++) {
-					reportRanges[i] = (startingOn[i], period[i]);
-				}
+					for (var i = 0; i < reportRanges.Length; i++) {
+						reportRanges[i] = (startingOn[i], period[i]);
+					}
 
-				var resource = await getProfitAndLossReportsAsync([..reportRanges], ct);
+					var resource = await getProfitAndLossReportsAsync([.. reportRanges], ct);
 
-				return Results.Hal(resource, Checkpoint.None, representation);
-			}).CacheControl(cachePolicy);
+					return Results.Hal(resource, Checkpoint.None, representation);
+				}).CacheControl(cachePolicy);
 		return builder;
 	}
 }

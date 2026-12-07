@@ -1,7 +1,7 @@
 namespace Transacto.Framework;
 
 public abstract class AggregateRoot : IAggregateRoot {
-	private readonly IList<object> _changes = new List<object>();
+	private readonly List<object> _changes = [];
 
 	public bool HasChanges => _changes.Count > 0;
 	public abstract string Id { get; }
@@ -10,7 +10,7 @@ public abstract class AggregateRoot : IAggregateRoot {
 	public void MarkChangesAsCommitted() => _changes.Clear();
 	public IEnumerable<object> GetChanges() => _changes.AsEnumerable();
 
-	protected abstract void ApplyEvent(object e);
+	protected abstract void ApplyEvent(object @event);
 
 	protected void Apply(object e, bool historical = false) {
 		ApplyEvent(e);

@@ -26,7 +26,7 @@ public static class TransactoHttpSerializerOptions {
 		},
 	};
 
-	private class PatternConverter<T, T2>(Func<string, T> factory, Func<T, string> getPattern)
+	private sealed class PatternConverter<T, T2>(Func<string, T> factory, Func<T, string> getPattern)
 		: JsonConverter<T> where T : class, IPattern<T2> {
 		public override T? Read(ref Utf8JsonReader reader, Type typeToConvert,
 			JsonSerializerOptions options) {
@@ -84,12 +84,12 @@ public static class TransactoHttpSerializerOptions {
 		return options;
 	}
 
-	private class BusinessTransactionConverter(params Type[] transactionTypes) : JsonConverter<object?> {
+	private sealed class BusinessTransactionConverter(params Type[] transactionTypes) : JsonConverter<object?> {
 		private readonly Dictionary<string, Type> _transactionTypes =
 			transactionTypes.ToDictionary(GetBusinessTransactionPropertyName);
 
 		private static string GetBusinessTransactionPropertyName(Type type) =>
-			char.ToLower(type.Name[0]) + type.Name[1..];
+			char.ToLowerInvariant(type.Name[0]) + type.Name[1..];
 
 		// Only the declared interface is handled here. Concrete business transaction types must fall through to
 		// default serialization, otherwise the converter would recurse into itself.
@@ -99,7 +99,7 @@ public static class TransactoHttpSerializerOptions {
 			JsonSerializerOptions options) {
 			// Wrapper shape: { "<transactionTypeName>": { ...transaction... } }
 			if (reader.TokenType != JsonTokenType.StartObject || !reader.Read() ||
-			    reader.TokenType != JsonTokenType.PropertyName) {
+				reader.TokenType != JsonTokenType.PropertyName) {
 				throw new JsonException();
 			}
 
@@ -111,7 +111,7 @@ public static class TransactoHttpSerializerOptions {
 			object? businessTransaction = null;
 
 			if (_transactionTypes.TryGetValue(typeName, out var type) &&
-			    typeof(IBusinessTransaction).IsAssignableFrom(type)) {
+				typeof(IBusinessTransaction).IsAssignableFrom(type)) {
 				businessTransaction = JsonSerializer.Deserialize(ref reader, type, options);
 			} else {
 				reader.Skip();

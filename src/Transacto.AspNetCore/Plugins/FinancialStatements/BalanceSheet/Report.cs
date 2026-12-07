@@ -8,7 +8,7 @@ public abstract record Report {
 	public string Name { get; }
 	public ImmutableDictionary<int, Line> Lines { get; }
 	public decimal Total => Lines.Values.Sum(line => line.Balance);
-	
+
 	protected Report(string name, ImmutableArray<Line> lines) {
 		Name = name;
 		Lines = lines.Where(IsMatch).ToImmutableDictionary(line => line.Account.Number);

@@ -19,49 +19,49 @@ public class ChartOfAccounts : IPlugin {
 		builder.MapGet("",
 			([FromServices] InMemoryProjectionDatabase database,
 				[FromServices] ChartOfAccountsRepresentation representation) => {
-				return database.Get<ReadModel>() switch {
-					Some<ReadModel> some => Results.Hal(some.Value, some.Value.Position.ToCheckpoint(), representation),
-					_ => Results.Hal(ReadModel.None, Checkpoint.None, representation)
-				};
-			});
+					return database.Get<ReadModel>() switch {
+						Some<ReadModel> some => Results.Hal(some.Value, some.Value.Position.ToCheckpoint(), representation),
+						_ => Results.Hal(ReadModel.None, Checkpoint.None, representation)
+					};
+				});
 
 		builder.MapGet("/search",
 			([FromQuery(Name = "t")] string? term,
 				[FromQuery(Name = "at")] int[] accountTypes,
 				[FromServices] InMemoryProjectionDatabase database,
 				[FromServices] ChartOfAccountsSearchResultsRepresentation representation) => {
-				if (database.Get<ReadModel>() is not Some<ReadModel> { Value: var readModel }) {
-					return Results.Hal(ReadModel.None, Checkpoint.None, representation);
-				}
-
-				var query = readModel.ChartOfAccounts.Where(x => x.Value.Active);
-
-				if (!string.IsNullOrWhiteSpace(term)) {
-					query = query.Where(x =>
-						x.Value.AccountName.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-						x.Key.ToString().StartsWith(term.Trim(), StringComparison.Ordinal));
-				}
-
-				if (accountTypes.Length > 0) {
-					query = query.Where(x => accountTypes.Any(at => StartsWithDigit(x.Key, at)));
-				}
-
-				var results = query.Take(25);
-
-				return Results.Hal(results, readModel.Position.ToCheckpoint(), representation);
-
-				static bool StartsWithDigit(int number, int targetDigit) {
-					// Handle negative numbers
-					int absolute = Math.Abs(number);
-
-					// Reduce the number to its first single digit
-					while (absolute >= 10) {
-						absolute /= 10;
+					if (database.Get<ReadModel>() is not Some<ReadModel> { Value: var readModel }) {
+						return Results.Hal(ReadModel.None, Checkpoint.None, representation);
 					}
 
-					return absolute == targetDigit;
-				}
-			});
+					var query = readModel.ChartOfAccounts.Where(x => x.Value.Active);
+
+					if (!string.IsNullOrWhiteSpace(term)) {
+						query = query.Where(x =>
+							x.Value.AccountName.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+							x.Key.ToString(CultureInfo.InvariantCulture).StartsWith(term.Trim(), StringComparison.Ordinal));
+					}
+
+					if (accountTypes.Length > 0) {
+						query = query.Where(x => accountTypes.Any(at => StartsWithDigit(x.Key, at)));
+					}
+
+					var results = query.Take(25);
+
+					return Results.Hal(results, readModel.Position.ToCheckpoint(), representation);
+
+					static bool StartsWithDigit(int number, int targetDigit) {
+						// Handle negative numbers
+						int absolute = Math.Abs(number);
+
+						// Reduce the number to its first single digit
+						while (absolute >= 10) {
+							absolute /= 10;
+						}
+
+						return absolute == targetDigit;
+					}
+				});
 
 		builder.MapCommands(string.Empty,
 			typeof(ConfigureChartOfAccounts),
@@ -109,12 +109,12 @@ public class ChartOfAccounts : IPlugin {
 		}
 	}
 
-	private class ChartOfAccountsRepresentation(SiteRoot siteRoot)
+	private sealed class ChartOfAccountsRepresentation(SiteRoot siteRoot)
 		: ChartOfAccountsRepresentationBase<ReadModel>(siteRoot), IHalState<ReadModel>, IHalLinks<ReadModel> {
 		private readonly SiteRoot _siteRoot = siteRoot;
 
 		public object StateFor(ReadModel resource) => new SortedDictionary<string, AccountInfo>(
-			resource.ChartOfAccounts.ToDictionary(x => x.Key.ToString(), x => x.Value), StringComparer.Ordinal);
+			resource.ChartOfAccounts.ToDictionary(x => x.Key.ToString(CultureInfo.InvariantCulture), x => x.Value), StringComparer.Ordinal);
 
 		public IEnumerable<Link> LinksFor(ReadModel resource) {
 			foreach (var link in LinksFor()) {
@@ -128,7 +128,7 @@ public class ChartOfAccounts : IPlugin {
 		}
 	}
 
-	private class ChartOfAccountsSearchResultsRepresentation(SiteRoot siteRoot)
+	private sealed class ChartOfAccountsSearchResultsRepresentation(SiteRoot siteRoot)
 		: ChartOfAccountsRepresentationBase<IEnumerable<KeyValuePair<int, AccountInfo>>>(siteRoot),
 			IHalState<IEnumerable<KeyValuePair<int, AccountInfo>>>,
 			IHalLinks<IEnumerable<KeyValuePair<int, AccountInfo>>> {

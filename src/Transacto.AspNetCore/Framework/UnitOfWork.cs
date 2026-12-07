@@ -36,7 +36,7 @@ public class UnitOfWork {
 	/// Attaches the specified aggregate.
 	/// </summary>
 	/// <param name="transaction">The <see cref="Transaction"/>.</param>
-	/// <exception cref="ArgumentException">Thrown when <see cref="transaction"/> has already been attached.</exception>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="transaction"/> has already been attached.</exception>
 	public void Attach(Transaction transaction) {
 		if (_transactions.Contains(transaction.StreamName))
 			throw new ArgumentException($"Transaction {transaction.StreamName} is already attached",
@@ -74,11 +74,11 @@ public class UnitOfWork {
 	/// <returns>An enumeration of <see cref="Transaction"/>.</returns>
 	public IEnumerable<Transaction> GetChanges() => _transactions.Where(Transaction.HasChanges);
 
-	private class TransactionCollection : KeyedCollection<string, Transaction> {
+	private sealed class TransactionCollection : KeyedCollection<string, Transaction> {
 		protected override string GetKeyForItem(Transaction item) => item.StreamName;
 	}
 
-	private class DisposableAction(Action onDispose) : IDisposable {
+	private sealed class DisposableAction(Action onDispose) : IDisposable {
 		public void Dispose() => onDispose();
 	}
 }

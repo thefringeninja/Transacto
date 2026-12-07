@@ -25,7 +25,7 @@ public static class TransactoSerializerOptions {
 		}
 	};
 
-	private class MoneyConverter : JsonConverter<Money> {
+	private sealed class MoneyConverter : JsonConverter<Money> {
 		public override Money Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
 			new(reader.GetDecimal());
 
@@ -33,7 +33,7 @@ public static class TransactoSerializerOptions {
 			writer.WriteNumberValue(value.ToDecimal());
 	}
 
-	private class PercentageConverter : JsonConverter<Percentage> {
+	private sealed class PercentageConverter : JsonConverter<Percentage> {
 		public override Percentage Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
 			new(reader.GetDecimal());
 
@@ -42,7 +42,7 @@ public static class TransactoSerializerOptions {
 		}
 	}
 
-	private class AccountNumberConverter : JsonConverter<AccountNumber> {
+	private sealed class AccountNumberConverter : JsonConverter<AccountNumber> {
 		public override AccountNumber Read(ref Utf8JsonReader reader, Type typeToConvert,
 			JsonSerializerOptions options) {
 			return new(reader.GetInt32());
@@ -53,7 +53,7 @@ public static class TransactoSerializerOptions {
 		}
 	}
 
-	private class GeneralLedgerEntrySequenceNumberConverter : JsonConverter<GeneralLedgerEntrySequenceNumber> {
+	private sealed class GeneralLedgerEntrySequenceNumberConverter : JsonConverter<GeneralLedgerEntrySequenceNumber> {
 		public override GeneralLedgerEntrySequenceNumber Read(ref Utf8JsonReader reader, Type typeToConvert,
 			JsonSerializerOptions options) {
 			return new(reader.GetInt32());
@@ -65,7 +65,7 @@ public static class TransactoSerializerOptions {
 		}
 	}
 
-	private class GeneralLedgerEntryNumberConverter : JsonConverter<GeneralLedgerEntryNumber> {
+	private sealed class GeneralLedgerEntryNumberConverter : JsonConverter<GeneralLedgerEntryNumber> {
 		public override GeneralLedgerEntryNumber Read(ref Utf8JsonReader reader, Type typeToConvert,
 			JsonSerializerOptions options) => GeneralLedgerEntryNumber.Parse(reader.GetString()!);
 

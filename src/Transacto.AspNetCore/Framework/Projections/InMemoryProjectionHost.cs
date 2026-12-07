@@ -21,7 +21,7 @@ public partial class InMemoryProjectionHost(
 	private readonly Projector<InMemoryProjectionDatabase> _projector = new(
 		EnvelopeResolve.WhenAssignableToHandlerMessageType(projections.SelectMany(_ => _).ToArray()));
 
-	private readonly InMemoryProjectionCollection _projections = [..projections];
+	private readonly InMemoryProjectionCollection _projections = [.. projections];
 
 	private readonly ConcurrentDictionary<string, ProjectionState> _state = [];
 	private KurrentDBClient.StreamSubscriptionResult? _currentSubscription;
@@ -61,7 +61,7 @@ public partial class InMemoryProjectionHost(
 	private async Task SubscribeInternal(CancellationToken ct) {
 		target.Clear();
 
-		var scope = new Scopes.Plugins(pluginDescriptor.Name); 
+		var scope = new Scopes.Plugins(pluginDescriptor.Name);
 
 		foreach (var projectionHandler in _projections) {
 			var key = $"{projectionHandler.Name}-Projection";
@@ -122,7 +122,7 @@ public partial class InMemoryProjectionHost(
 	}
 
 	private async Task FellBehind(CancellationToken ct) {
-		var last = await eventStore.ReadAllAsync(Direction.Backwards, Position.End, 1)
+		var last = await eventStore.ReadAllAsync(Direction.Backwards, Position.End, 1, cancellationToken: ct)
 			.Select(re => re.Event.Position)
 			.FirstOrDefaultAsync(ct);
 
@@ -131,7 +131,7 @@ public partial class InMemoryProjectionHost(
 				value.End(FromAll.After(position)) with { Status = ProjectionStatus.CatchingUp },
 			last);
 	}
-	
+
 	[LoggerMessage(LogLevel.Information, "InMemoryProjectionHost encountered an issue. Will retry after {delay}")]
 	static partial void LogRetryAfterDelay(ILogger<InMemoryProjectionHost> logger, Exception ex, TimeSpan delay);
 
@@ -147,7 +147,7 @@ public partial class InMemoryProjectionHost(
 	[LoggerMessage(LogLevel.Debug, "InMemoryProjection did not understand type {type}.")]
 	static partial void LogDidNotUnderstandMessageType(ILogger<InMemoryProjectionHost> logger, string type);
 
-	private class InMemoryProjectionCollection : KeyedCollection<string, InMemoryProjection> {
+	private sealed class InMemoryProjectionCollection : KeyedCollection<string, InMemoryProjection> {
 		protected override string GetKeyForItem(InMemoryProjection item) => item.Name;
 	}
 }

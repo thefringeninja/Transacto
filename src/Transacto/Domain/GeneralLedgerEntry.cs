@@ -63,7 +63,7 @@ public class GeneralLedgerEntry : AggregateRoot, IAggregateRoot<GeneralLedgerEnt
 		_state = new State();
 	}
 
-	protected override void ApplyEvent(object _) => _state = _ switch {
+	protected override void ApplyEvent(object @event) => _state = @event switch {
 		GeneralLedgerEntryCreated e => _state with {
 			Identifier = new GeneralLedgerEntryIdentifier(e.GeneralLedgerEntryId),
 			AccountingPeriod = AccountingPeriod.Parse(e.Period)
@@ -155,7 +155,7 @@ public class GeneralLedgerEntry : AggregateRoot, IAggregateRoot<GeneralLedgerEnt
 		}
 	}
 
-	private record State {
+	private sealed record State {
 		public GeneralLedgerEntryIdentifier Identifier { get; init; }
 		public GeneralLedgerEntrySequenceNumber? SequenceNumber { get; init; }
 		public bool Posted { get; init; }

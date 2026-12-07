@@ -12,7 +12,7 @@ public class InMemoryProjectionHostTests(TextWriter textWriter) : IntegrationTes
 		public int Handled { get; init; }
 	}
 
-	private class Plugin : IPluginDescriptor {
+	private sealed class Plugin : IPluginDescriptor {
 		public string Name => "gated";
 		public IEnumerable<Type> MessageTypes => [typeof(AccountDefined)];
 		public IEnumerable<LinkRelation> LinkRelations => [];

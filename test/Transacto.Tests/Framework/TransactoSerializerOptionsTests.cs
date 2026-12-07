@@ -15,8 +15,7 @@ public class TransactoSerializerOptionsTests {
 			SequenceNumber = sequenceNumber
 		};
 
-		var bytes = JsonSerializer.SerializeToUtf8Bytes(entry, typeof(JournalEntry),
-			TransactoSerializerOptions.Messages);
+		var bytes = JsonSerializer.SerializeToUtf8Bytes(entry, TransactoSerializerOptions.Messages);
 
 		using var document = JsonDocument.Parse(bytes);
 		var root = document.RootElement;
@@ -26,7 +25,7 @@ public class TransactoSerializerOptionsTests {
 		Assert.Equal(2, root.GetProperty("items").GetArrayLength());
 
 		var copy = Assert.IsType<JournalEntry>(
-			JsonSerializer.Deserialize(bytes, typeof(JournalEntry), TransactoSerializerOptions.Messages));
+			JsonSerializer.Deserialize<JournalEntry>(bytes, TransactoSerializerOptions.Messages));
 
 		Assert.Equal(entry.Description, copy.Description);
 		Assert.Equal(entry.Items, copy.Items);

@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using System.Text.Json.Serialization;
 
 namespace Transacto.Domain;
 
@@ -16,7 +15,7 @@ public partial class JournalEntry : IBusinessTransaction {
 			yield return type switch {
 				Type.Credit => new Credit(new AccountNumber(accountNumber), new Money(amount)),
 				Type.Debit => new Debit(new AccountNumber(accountNumber), new Money(amount)),
-				_ => throw new ArgumentOutOfRangeException(nameof(type))
+				_ => throw new InvalidOperationException($"Unknown transaction item type {type}.")
 			};
 		}
 	}

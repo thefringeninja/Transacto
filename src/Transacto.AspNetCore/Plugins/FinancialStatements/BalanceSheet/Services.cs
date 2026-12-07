@@ -23,7 +23,7 @@ internal static class Services {
 			.Select(GetReportAsync)
 			.ToArrayAsync(cancellationToken: ct);
 
-		return new BalanceSheetReports([..reports]);
+		return new BalanceSheetReports([.. reports]);
 
 		async ValueTask<ReportGroup> GetReportAsync(LocalDate thru, CancellationToken ct) {
 			var result = connection.QueryUnbufferedAsync<(int accountNumber, decimal balance)>(
@@ -42,7 +42,7 @@ internal static class Services {
 				return acc;
 			}, cancellationToken: ct);
 
-			return ReportGroup.Create(thru, [..lines]);
+			return ReportGroup.Create(thru, [.. lines]);
 		}
 	}
 }

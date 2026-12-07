@@ -3,7 +3,7 @@ using Transacto.Messages;
 namespace Transacto.Domain;
 
 public class ControlAccountCannotBeDeactivatedException(AccountNumber accountNumber, AccountName accountName)
-	: Exception(FormatMessage(accountNumber, accountName).ToString()), IFormattableMessage {
+	: Exception(FormattableString.Invariant(FormatMessage(accountNumber, accountName))), IFormattableMessage {
 	private static FormattableString FormatMessage(AccountNumber accountNumber, AccountName accountName) =>
 		$"Account {accountNumber.ToInt32()} - {accountName} is a control account and cannot be deactivated.";
 

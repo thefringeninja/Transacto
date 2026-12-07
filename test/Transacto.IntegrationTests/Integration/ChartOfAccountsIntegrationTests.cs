@@ -23,7 +23,7 @@ public class ChartOfAccountsIntegrationTests(TextWriter textWriter) : Integratio
 			.Where(x => x.Name != "_links" && x.Name != "_embedded")
 			.Select(x => new {
 				accountName = x.Value.GetProperty("accountName").GetString()!,
-				accountNumber = int.Parse(x.Name)
+				accountNumber = int.Parse(x.Name, CultureInfo.InvariantCulture)
 			}).OrderBy(x => x.accountNumber);
 		var expected = ChartOfAccounts
 			.Select(x => new {

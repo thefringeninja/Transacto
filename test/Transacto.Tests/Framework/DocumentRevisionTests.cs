@@ -22,7 +22,7 @@ public class DocumentRevisionTests {
 
 	[AutoFixtureData]
 	public async Task BareEtagBindsToRevision(int revision) =>
-		Assert.Equal(revision, await Bind(revision.ToString()));
+		Assert.Equal(revision, await Bind(revision.ToString(CultureInfo.InvariantCulture)));
 
 	public async Task MissingHeaderBindsToNone() => Assert.Null(await Bind());
 

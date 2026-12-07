@@ -6,7 +6,7 @@ partial class TestProject {
 	partial class TestDiscovery {
 		public TestDiscovery() : this(
 			concreteClasses => concreteClasses
-				.Where(x => x.Name.EndsWith("Tests"))
+				.Where(x => x.Name.EndsWith("Tests", StringComparison.Ordinal))
 				.Shuffle(),
 			publicMethods => publicMethods
 				.Where(x => !x.IsStatic)

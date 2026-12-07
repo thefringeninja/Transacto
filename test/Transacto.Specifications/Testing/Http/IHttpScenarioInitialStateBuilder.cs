@@ -10,7 +10,7 @@ public interface IHttpScenarioInitialStateBuilder {
 	/// <param name="requests">The requests.</param>
 	/// <returns>A builder continuation.</returns>
 	IHttpScenarioWhenStateBuilder When(params HttpRequest[] requests);
-	
+
 	IHttpScenarioThenStateBuilder Then(HttpRequest request, HttpResponse expected);
 
 	/// <summary>

@@ -45,7 +45,7 @@ public class ChartOfAccounts : AggregateRoot, IAggregateRoot<ChartOfAccounts> {
 		MustBeActive(accountNumber);
 		return Get<TAccount>(accountNumber);
 	}
-	protected override void ApplyEvent(object _) => _state = _ switch {
+	protected override void ApplyEvent(object @event) => _state = @event switch {
 		ChartOfAccountsConfigured e => _state with {
 			Settings = new ChartOfAccountsSettings(
 				new(e.AccountNumberWidth),
@@ -155,7 +155,7 @@ public class ChartOfAccounts : AggregateRoot, IAggregateRoot<ChartOfAccounts> {
 		if (accountNumber == _state.Settings.AccountsPayable
 			|| accountNumber == _state.Settings.AccountsReceivable
 			|| accountNumber == _state.Settings.RetainedEarnings) {
-			throw new ControlAccountCannotBeDeactivatedException(accountNumber, 
+			throw new ControlAccountCannotBeDeactivatedException(accountNumber,
 				_state.Accounts[accountNumber].Account.AccountName);
 		}
 	}
@@ -166,11 +166,11 @@ public class ChartOfAccounts : AggregateRoot, IAggregateRoot<ChartOfAccounts> {
 	public bool IsActive(AccountNumber accountNumber) =>
 		_state.Accounts.TryGetValue(accountNumber, out var account) && account.IsActive;
 
-	private record State {
+	private sealed record State {
 		public ImmutableDictionary<AccountNumber, AccountInfo> Accounts { get; init; }
 			= ImmutableDictionary<AccountNumber, AccountInfo>.Empty;
 
-		public record AccountInfo(Account Account, bool IsActive = true);
+		public sealed record AccountInfo(Account Account, bool IsActive = true);
 
 		public ChartOfAccountsSettings Settings { get; init; } = ChartOfAccountsSettings.Default;
 	}

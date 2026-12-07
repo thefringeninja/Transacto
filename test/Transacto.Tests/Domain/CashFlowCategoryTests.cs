@@ -1,4 +1,5 @@
 namespace Transacto.Domain;
+
 using Transacto.Messages;
 
 public class CashFlowCategoryTests : ValueObjectTests<CashFlowCategory> {

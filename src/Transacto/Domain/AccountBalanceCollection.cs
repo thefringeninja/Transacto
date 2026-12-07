@@ -3,7 +3,7 @@ using System.Collections.Immutable;
 
 namespace Transacto.Domain;
 
-internal class AccountBalanceCollection : IEnumerable<Account> {
+internal sealed class AccountBalanceCollection : IEnumerable<Account> {
 	private ImmutableDictionary<AccountNumber, Account> _items = ImmutableDictionary<AccountNumber, Account>.Empty;
 
 	public void AddOrUpdate(AccountNumber accountNumber, Func<Account> add, Func<Account, Account> update) =>

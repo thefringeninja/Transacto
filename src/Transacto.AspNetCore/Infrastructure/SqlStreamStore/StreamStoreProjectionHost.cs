@@ -45,7 +45,7 @@ public partial class StreamStoreProjectionHost(
 		LogResumingFromCheckpoint(logger, checkpoint);
 
 		await using var subscription = eventStore.SubscribeToAll(checkpoint,
-			filterOptions: new SubscriptionFilterOptions(EventTypeFilter.ExcludeSystemEvents()));
+			filterOptions: new SubscriptionFilterOptions(EventTypeFilter.ExcludeSystemEvents()), cancellationToken: ct);
 
 		var stopwatch = Stopwatch.StartNew();
 
@@ -107,9 +107,9 @@ public partial class StreamStoreProjectionHost(
 		}
 	}
 
-	private record CheckpointedProjector(Projector<IStreamStore> Projector, FromAll Checkpoint, StreamStoreProjection Projection);
+	private sealed record CheckpointedProjector(Projector<IStreamStore> Projector, FromAll Checkpoint, StreamStoreProjection Projection);
 
-	
+
 	public IReadOnlyList<ProjectionState> State { get; } = [];
 
 	public bool TryGetState(string name, out ProjectionState state) {

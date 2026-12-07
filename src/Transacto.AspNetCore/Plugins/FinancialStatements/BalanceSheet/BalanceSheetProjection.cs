@@ -5,7 +5,7 @@ using Transacto.Messages;
 
 namespace Transacto.Plugins.FinancialStatements.BalanceSheet;
 
-internal class BalanceSheetProjection : SQLiteProjection {
+internal sealed class BalanceSheetProjection : SQLiteProjection {
 	public BalanceSheetProjection() : base(new Scripts()) {
 		When<AccountDefined>(e => [
 			Sql.Int32(e.AccountNumber).ToDbParameter(nameof(e.AccountNumber).Underscore()),

@@ -49,8 +49,8 @@ public struct Fact : IEquatable<Fact> {
 	///     <c>true</c> if the specified <see cref="Fact" /> is equal to this instance; otherwise, <c>false</c>.
 	/// </returns>
 	public bool Equals(Fact other) {
-		return Identifier.Equals(other.Identifier) &&
-		       Event.Equals(other.Event);
+		return string.Equals(Identifier, other.Identifier, StringComparison.Ordinal) &&
+			   Event.Equals(other.Event);
 	}
 
 	/// <summary>
@@ -76,4 +76,14 @@ public struct Fact : IEquatable<Fact> {
 	public override int GetHashCode() {
 		return Identifier.GetHashCode() ^ Event.GetHashCode();
 	}
+
+	/// <summary>
+	///     Determines whether two <see cref="Fact" /> instances are equal.
+	/// </summary>
+	public static bool operator ==(Fact left, Fact right) => left.Equals(right);
+
+	/// <summary>
+	///     Determines whether two <see cref="Fact" /> instances are not equal.
+	/// </summary>
+	public static bool operator !=(Fact left, Fact right) => !left.Equals(right);
 }

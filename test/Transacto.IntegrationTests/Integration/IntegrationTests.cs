@@ -1,5 +1,4 @@
 using System.Data.SQLite;
-using System.Globalization;
 using System.Net;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
@@ -63,14 +62,14 @@ public abstract class IntegrationTests : IAsyncDisposable {
 
 	private static Stream GetComposeFileResource() {
 		if (Environment.GetEnvironmentVariable("TRANSACTO_IT_DOCKER_COMPOSE_PATH") is {
-			    Length: > 0
-		    } path) {
+			Length: > 0
+		} path) {
 			return File.OpenRead(path);
 		}
 
 		return typeof(IntegrationTests).Assembly.GetManifestResourceStream(typeof(IntegrationTests),
-			       "docker-compose.yml") ??
-		       throw new InvalidOperationException("The docker-compose.yml embedded resource is missing.");
+				   "docker-compose.yml") ??
+			   throw new InvalidOperationException("The docker-compose.yml embedded resource is missing.");
 	}
 
 	protected IntegrationTests(TextWriter logOutput, params IPlugin[] plugins) {
@@ -85,8 +84,8 @@ public abstract class IntegrationTests : IAsyncDisposable {
 		if (!OperatingSystem.IsWindows()) {
 			// The cert generator runs as uid 1000, which needn't match the uid running the tests (1001 on GitHub runners).
 			certs.UnixFileMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute |
-			                     UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute |
-			                     UnixFileMode.OtherRead | UnixFileMode.OtherWrite | UnixFileMode.OtherExecute;
+								 UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute |
+								 UnixFileMode.OtherRead | UnixFileMode.OtherWrite | UnixFileMode.OtherExecute;
 		}
 		var composeFilePath = Path.Combine(_composeDirectory.FullName, "docker-compose.yml");
 		using (var composeResource = GetComposeFileResource()) {
@@ -117,7 +116,8 @@ public abstract class IntegrationTests : IAsyncDisposable {
 			.Enrich.FromLogContext()
 			.WriteTo.TextWriter(_logOutput,
 				outputTemplate:
-				"[{Timestamp:HH:mm:ss} {Level:u3}] [{SourceContext}] {Message:lj} {Properties:j}{NewLine}{Exception}")
+				"[{Timestamp:HH:mm:ss} {Level:u3}] [{SourceContext}] {Message:lj} {Properties:j}{NewLine}{Exception}",
+				formatProvider: CultureInfo.InvariantCulture)
 			.CreateLogger());
 
 		await _compose.StartAsync();
@@ -140,9 +140,11 @@ public abstract class IntegrationTests : IAsyncDisposable {
 			CreateHttpMessageHandler = () => new SocketsHttpHandler {
 				SslOptions = {
 					ClientCertificates = [clientCertificate],
+#pragma warning disable CA5359 // The docker compose stack uses throwaway self-signed certificates
 					RemoteCertificateValidationCallback = delegate {
 						return true;
 					}
+#pragma warning restore CA5359
 				}
 			}
 		};
@@ -150,9 +152,11 @@ public abstract class IntegrationTests : IAsyncDisposable {
 		_streamStoreClient = new HttpClientSqlStreamStore(new HttpClientSqlStreamStoreSettings {
 			CreateHttpClient = () => new HttpClient(new SocketsHttpHandler {
 				SslOptions = {
+#pragma warning disable CA5359 // The docker compose stack uses throwaway self-signed certificates
 					RemoteCertificateValidationCallback = delegate {
 						return true;
 					}
+#pragma warning restore CA5359
 				}
 			}, true)
 		});
@@ -181,7 +185,7 @@ public abstract class IntegrationTests : IAsyncDisposable {
 		// surfaces as a 500 from the first command, and as projection hosts backing off before they subscribe.
 		// Make that call here, before the app starts, where it is safe to retry.
 		static async Task WaitForEventStore(KurrentDBClient client) {
-			for (var attempt = 1;; attempt++) {
+			for (var attempt = 1; ; attempt++) {
 				try {
 					await client.ReadAllAsync(Direction.Backwards, Position.End, 1).FirstOrDefaultAsync();
 					return;
@@ -214,7 +218,7 @@ public abstract class IntegrationTests : IAsyncDisposable {
 
 	private static int MaxConcurrentStacks() {
 		if (!int.TryParse(Environment.GetEnvironmentVariable("TRANSACTO_IT_THREADS_PER_DB"), out var threadsPerDb) ||
-		    threadsPerDb <= 0) {
+			threadsPerDb <= 0) {
 			// esdb has 1 writer and 3 reader threads
 			threadsPerDb = 4;
 		}

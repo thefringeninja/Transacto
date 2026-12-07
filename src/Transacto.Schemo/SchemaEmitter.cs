@@ -273,14 +273,14 @@ internal sealed class SchemaEmitter {
 		var order = new List<string>();
 		var schema = declaration.LocatedSchema.Schema;
 		if (schema.ValueKind == JsonValueKind.Object && schema.TryGetProperty("properties", out var declared) &&
-		    declared.ValueKind == JsonValueKind.Object) {
+			declared.ValueKind == JsonValueKind.Object) {
 			order.AddRange(declared.EnumerateObject().Select(p => p.Name));
 		}
 
 		// A name that is only listed under `required` has no declared type; it is not a property of the record.
 		return properties
 			.Where(property => property.LocalOrComposed != LocalOrComposed.Local ||
-			                   order.Contains(property.JsonPropertyName))
+							   order.Contains(property.JsonPropertyName))
 			.Select((property, index) => (property, index))
 			.OrderBy(x => {
 				var position = order.IndexOf(x.property.JsonPropertyName);
@@ -341,7 +341,7 @@ internal sealed class SchemaEmitter {
 		var constant = ConstantString(type);
 		// Absent optional references read as null; value types keep their default so existing callers are unaffected.
 		var nullable = csharpType != "object" &&
-		               constant is null && (IsNullable(type) || !isRequired && !IsStruct(csharpType, kind));
+					   constant is null && (IsNullable(type) || !isRequired && !IsStruct(csharpType, kind));
 		var schema = type.LocatedSchema.Schema;
 
 		AppendDocumentation(builder, type, "\t");
@@ -629,7 +629,7 @@ internal sealed class SchemaEmitter {
 	private static bool DeclaresInteger(TypeDeclaration declaration) {
 		var schema = declaration.LocatedSchema.Schema;
 		return schema.ValueKind == JsonValueKind.Object && schema.TryGetProperty("type", out var type) &&
-		       type.ValueKind == JsonValueKind.String && type.GetString() == "integer";
+			   type.ValueKind == JsonValueKind.String && type.GetString() == "integer";
 	}
 
 	private static bool IsValueType(string csharpType) =>
@@ -650,7 +650,7 @@ internal sealed class SchemaEmitter {
 	private static string NameOf(TypeDeclaration declaration) {
 		var schema = declaration.LocatedSchema.Schema;
 		if (schema.ValueKind == JsonValueKind.Object && schema.TryGetProperty("title", out var title) &&
-		    title.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(title.GetString())) {
+			title.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(title.GetString())) {
 			return Identifier.Pascal(title.GetString()!);
 		}
 
@@ -684,7 +684,7 @@ internal sealed class SchemaEmitter {
 	private static void AppendDocumentation(StringBuilder builder, TypeDeclaration declaration, string indent) {
 		var schema = declaration.LocatedSchema.Schema;
 		if (schema.ValueKind != JsonValueKind.Object || !schema.TryGetProperty("description", out var description) ||
-		    description.ValueKind != JsonValueKind.String) {
+			description.ValueKind != JsonValueKind.String) {
 			return;
 		}
 

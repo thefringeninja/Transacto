@@ -295,7 +295,7 @@ public static class ChartOfAccountsSpecifications {
 		})
 		.Throws(new AccountNotFoundException(secondAccountNumber)));
 
-	public class DeactivatingAccountsReceivableThrows(AssetAccount ar, LiabilityAccount ap, EquityAccount re) 
+	public class DeactivatingAccountsReceivableThrows(AssetAccount ar, LiabilityAccount ap, EquityAccount re)
 		: ExceptionSpecification(new Scenario()
 		.Given(ChartOfAccounts.Identifier, new ChartOfAccountsConfigured {
 			AccountNumberWidth = AccountNumberWidth.Min.ToInt32(),
@@ -313,7 +313,7 @@ public static class ChartOfAccountsSpecifications {
 		})
 		.Throws(new ControlAccountCannotBeDeactivatedException(ar.AccountNumber, ar.AccountName)));
 
-	public class DeactivatingAccountsPayableThrows(AssetAccount ar, LiabilityAccount ap, EquityAccount re) 
+	public class DeactivatingAccountsPayableThrows(AssetAccount ar, LiabilityAccount ap, EquityAccount re)
 		: ExceptionSpecification(new Scenario()
 		.Given(ChartOfAccounts.Identifier, new ChartOfAccountsConfigured {
 			AccountNumberWidth = AccountNumberWidth.Min.ToInt32(),
@@ -331,7 +331,7 @@ public static class ChartOfAccountsSpecifications {
 		})
 		.Throws(new ControlAccountCannotBeDeactivatedException(ap.AccountNumber, ap.AccountName)));
 
-	public class DeactivatingRetainedEarningsThrows(AssetAccount ar, LiabilityAccount ap, EquityAccount re) 
+	public class DeactivatingRetainedEarningsThrows(AssetAccount ar, LiabilityAccount ap, EquityAccount re)
 		: ExceptionSpecification(new Scenario()
 		.Given(ChartOfAccounts.Identifier, new ChartOfAccountsConfigured {
 			AccountNumberWidth = AccountNumberWidth.Min.ToInt32(),

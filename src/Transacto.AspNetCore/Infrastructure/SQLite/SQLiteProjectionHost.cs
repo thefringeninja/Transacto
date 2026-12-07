@@ -64,6 +64,7 @@ public partial class SQLiteProjectionHost<T>(
 	public event Action<object, EventArgs>? CaughtUp;
 
 	public async ValueTask DisposeAsync() {
+		GC.SuppressFinalize(this);
 		if (_subscription is not { } s) {
 			return;
 		}
@@ -74,6 +75,7 @@ public partial class SQLiteProjectionHost<T>(
 	public override void Dispose() {
 		_subscription?.Dispose();
 		base.Dispose();
+		GC.SuppressFinalize(this);
 	}
 
 	protected override async Task ExecuteAsync(CancellationToken stoppingToken) {
@@ -123,74 +125,74 @@ public partial class SQLiteProjectionHost<T>(
 
 		await foreach (var message in _subscription.Batch(100, TimeSpan.FromMilliseconds(20), ct)) {
 			switch (message) {
-				case SubscriptionControlMessage.SubscriptionMessage (var streamMessage): {
-					if (streamMessage is StreamMessage.CaughtUp) {
-						stopwatch.Stop();
-						LogCaughtUp(logger, stopwatch.Elapsed);
+				case SubscriptionControlMessage.SubscriptionMessage(var streamMessage): {
+						if (streamMessage is StreamMessage.CaughtUp) {
+							stopwatch.Stop();
+							LogCaughtUp(logger, stopwatch.Elapsed);
 
-						_state = _state with { Status = ProjectionStatus.Live };
-						
-						CaughtUp?.Invoke(this, EventArgs.Empty);
+							_state = _state with { Status = ProjectionStatus.Live };
+
+							CaughtUp?.Invoke(this, EventArgs.Empty);
+							continue;
+						}
+
+						if (streamMessage is StreamMessage.FellBehind) {
+							await FellBehind(ct);
+							continue;
+						}
+
+						if (streamMessage is not StreamMessage.Event(var resolvedEvent)) {
+							continue;
+						}
+
+						_state = _state.Checkpoint(FromAll.After(resolvedEvent.Event.Position));
+
+						using var ers = logger.BeginScope(Scopes.EventRecord.From(resolvedEvent.Event));
+
+						if (!messageTypeMap.TryMap(resolvedEvent.Event.EventType, out _)) {
+							LogDidNotUnderstandMessageType(logger);
+							continue;
+						}
+
+						batch.Add(resolvedEvent);
+
+						LogAddedToBatch(logger);
 						continue;
 					}
-
-					if (streamMessage is StreamMessage.FellBehind) {
-						await FellBehind(ct);
-						continue;
-					}
-
-					if (streamMessage is not StreamMessage.Event(var resolvedEvent)) {
-						continue;
-					}
-
-					_state = _state.Checkpoint(FromAll.After(resolvedEvent.Event.Position));
-
-					using var ers = logger.BeginScope(Scopes.EventRecord.From(resolvedEvent.Event));
-
-					if (!messageTypeMap.TryMap(resolvedEvent.Event.EventType, out _)) {
-						LogDidNotUnderstandMessageType(logger);
-						continue;
-					}
-
-					batch.Add(resolvedEvent);
-
-					LogAddedToBatch(logger);
-					continue;
-				}
 				case SubscriptionControlMessage.Flush: {
-					var batchCount = batch.Count;	
-					
-					if (batchCount == 0) {
+						var batchCount = batch.Count;
+
+						if (batchCount == 0) {
+							continue;
+						}
+
+						LogFlushingBatch(logger, batchCount);
+
+						stopwatch.Restart();
+						await using var connection = connectionFactory();
+						connection.Open();
+						await using var transaction = connection.BeginTransaction();
+
+						var convertedBatch = batch.ConvertAll(re => JsonSerializer.Deserialize(
+							re.Event.Data.Span,
+							messageTypeMap.Map(re.Event.EventType),
+							TransactoSerializerOptions.Messages) ?? throw new InvalidOperationException());
+						new SqlProjector(_resolver, new ConnectedTransactionalSqlCommandExecutor(transaction))
+							.Project(convertedBatch);
+
+						var position = batch[^1].Event.Position;
+						WriteCheckpoint(transaction, position);
+						transaction.Commit();
+
+						batch.Clear();
+
+						await UpdateHead(ct);
+
+						stopwatch.Stop();
+						LogFlushedBatch(logger, position, batchCount, stopwatch.Elapsed);
+
 						continue;
 					}
-
-					LogFlushingBatch(logger, batchCount);
-
-					stopwatch.Restart();
-					await using var connection = connectionFactory();
-					connection.Open();
-					await using var transaction = connection.BeginTransaction();
-
-					var convertedBatch = batch.ConvertAll(re => JsonSerializer.Deserialize(
-						re.Event.Data.Span,
-						messageTypeMap.Map(re.Event.EventType),
-						TransactoSerializerOptions.Messages) ?? throw new InvalidOperationException());	
-					new SqlProjector(_resolver, new ConnectedTransactionalSqlCommandExecutor(transaction))
-						.Project(convertedBatch);
-
-					var position = batch[^1].Event.Position;
-					WriteCheckpoint(transaction, position);
-					transaction.Commit();
-
-					batch.Clear();
-
-					await UpdateHead(ct);
-
-					stopwatch.Stop();
-					LogFlushedBatch(logger, position, batchCount, stopwatch.Elapsed);
-					
-					continue;
-				}
 			}
 		}
 	}
@@ -247,7 +249,7 @@ public partial class SQLiteProjectionHost<T>(
 	}
 
 	private async Task UpdateHead(CancellationToken ct) {
-		var last = await eventStore.ReadAllAsync(Direction.Backwards, Position.End, 1)
+		var last = await eventStore.ReadAllAsync(Direction.Backwards, Position.End, 1, cancellationToken: ct)
 			.Select(re => re.Event.Position)
 			.FirstOrDefaultAsync(ct);
 
