@@ -3,7 +3,7 @@ namespace Transacto.Testing;
 /// <summary>
 ///     Represents the fact that an event happened to what is identified by the identifier.
 /// </summary>
-public struct Fact : IEquatable<Fact> {
+public readonly struct Fact : IEquatable<Fact> {
 	/// <summary>
 	///     Returns an empty array of facts.
 	/// </summary>

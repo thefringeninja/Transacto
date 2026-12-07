@@ -1,3 +1,3 @@
 namespace Transacto.Domain;
 
-public union TransactionItem(Credit, Debit);
+public readonly union TransactionItem(Credit, Debit);
