@@ -8,9 +8,9 @@ public class TransactoSerializerOptionsTests {
 		var sequenceNumber = new GeneralLedgerEntrySequenceNumber(7);
 		var entry = new JournalEntry {
 			Description = "Opening balance",
-			Items = [
-				new JournalEntry.Item(1000, 10m, JournalEntry.Type.Debit),
-				new JournalEntry.Item(3000, 10m, JournalEntry.Type.Credit)
+			Lines = [
+				new JournalEntry.Debit(1000, 10m),
+				new JournalEntry.Credit(3000, 10m)
 			],
 			SequenceNumber = sequenceNumber
 		};
@@ -28,7 +28,7 @@ public class TransactoSerializerOptionsTests {
 			JsonSerializer.Deserialize<JournalEntry>(bytes, TransactoSerializerOptions.Messages));
 
 		Assert.Equal(entry.Description, copy.Description);
-		Assert.Equal(entry.Items, copy.Items);
+		Assert.Equal(entry.Lines, copy.Lines);
 		Assert.Equal(sequenceNumber, copy.SequenceNumber);
 	}
 }

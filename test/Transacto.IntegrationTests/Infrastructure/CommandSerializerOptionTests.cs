@@ -78,9 +78,9 @@ public class CommandSerializerOptionTests {
 	public void PostGeneralLedgerEntryJournalEntryRoundTripsThroughCommandOptions() {
 		var entry = new JournalEntry {
 			Description = "Opening balance",
-			Items = [
-				new JournalEntry.Item(1000, 10m, JournalEntry.Type.Debit),
-				new JournalEntry.Item(3000, 10m, JournalEntry.Type.Credit)
+			Lines = [
+				new JournalEntry.Debit(1000, 10m),
+				new JournalEntry.Credit(3000, 10m)
 			]
 		};
 		var command = new PostGeneralLedgerEntry {
@@ -100,7 +100,7 @@ public class CommandSerializerOptionTests {
 			TransactoHttpSerializerOptions.BusinessTransactions(typeof(JournalEntry))));
 		var journalEntry = Assert.IsType<JournalEntry>(copy.BusinessTransaction);
 		Assert.Equal(entry.Description, journalEntry.Description);
-		Assert.Equal(entry.Items, journalEntry.Items);
+		Assert.Equal(entry.Lines, journalEntry.Lines);
 	}
 
 	private sealed class TestCommand {
