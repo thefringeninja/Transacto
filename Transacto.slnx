@@ -16,8 +16,8 @@
 		<Project Path="src/Transacto.SourceGenerators/Transacto.SourceGenerators.csproj" />
 		<Project Path="src/Transacto/Transacto.csproj" />
 	</Folder>
-	<Folder Name="/src/Projac/" />
-	<Folder Name="/src/Projac/src/">
+	<Folder Name="/src/projac/" />
+	<Folder Name="/src/projac/src/">
 		<Project Path="src/Projac/src/Projac.Npgsql/Projac.Npgsql.csproj" />
 		<Project Path="src/Projac/src/Projac.SQLite/Projac.SQLite.csproj" />
 	</Folder>

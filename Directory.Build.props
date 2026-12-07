@@ -14,6 +14,7 @@
 		<ImplicitUsings>enable</ImplicitUsings>
 		<RestoreUseStaticGraphEvaluation>true</RestoreUseStaticGraphEvaluation>
 		<EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+		<RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
 	</PropertyGroup>
 
 	<PropertyGroup>
