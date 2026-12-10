@@ -7,7 +7,7 @@ using Transacto.Messages;
 
 namespace Transacto.Plugins.ChartOfAccounts;
 
-internal class ChartOfAccountsModule : CommandHandlerModule {
+internal sealed class ChartOfAccountsModule : CommandHandlerModule {
 	public ChartOfAccountsModule(KurrentDBClient eventStore, IMessageTypeMapper messageTypeMapper,
 		ILogger<ChartOfAccountsModule> logger) {
 		var handlers =

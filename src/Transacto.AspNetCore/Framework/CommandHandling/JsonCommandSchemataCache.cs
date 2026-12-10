@@ -40,7 +40,7 @@ public class JsonCommandSchemataCache(params Type[] commandTypes) {
 
 	private static Schema GetSchema(Type key) {
 		using var stream = key.Assembly.GetManifestResourceStream(key, $"{key.Name}.schema.json") ??
-		                   throw new Exception($"Embedded resource {key} not found. BUG!");
+						   throw new InvalidOperationException($"Embedded resource {key} not found. BUG!");
 
 		return Schema.Parse(stream).WithId(new Core.IdEntity(key.Name));
 	}

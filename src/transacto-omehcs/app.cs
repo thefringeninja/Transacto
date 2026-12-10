@@ -1,10 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Schema;
 using System.Text.Json.Serialization;
-using Transacto.Framework;
 using Transacto.Framework.Http;
 using Transacto.Plugins;
-using Transacto.Plugins.FinancialStatements;
 using Transacto.Plugins.FinancialStatements.BalanceSheet;
 
 if (args.Length == 0) {
@@ -32,5 +30,5 @@ return 0;
 [JsonSourceGenerationOptions(WriteIndented = true, PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
 	Converters = [typeof(TransactoHttpSerializerOptions.LocalDateConverter), typeof(TransactoHttpSerializerOptions.PeriodConverter)])]
 [JsonSerializable(typeof(Transacto.Plugins.FinancialStatements.BalanceSheet.BalanceSheetReports))]
-public sealed partial class SerializerContext : JsonSerializerContext {
+internal sealed partial class SerializerContext : JsonSerializerContext {
 }

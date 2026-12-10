@@ -49,7 +49,7 @@ public readonly struct Credit : IEquatable<Credit>,
 		} else {
 			builder.Append(Amount);
 		}
-		
+
 		return builder.ToString();
 	}
 }

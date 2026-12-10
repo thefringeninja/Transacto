@@ -58,7 +58,7 @@ public record HttpRequest(HttpMethod Method, string Url, RequestHeaders? Headers
 	}
 
 	public bool IsJson { get; } = Headers is { ContentType: { } contentType } &&
-	                              (contentType.SubType == "json" || contentType.Suffix == "json");
+								  (contentType.SubType == "json" || contentType.Suffix == "json");
 
 	public bool IsText { get; } = Headers is { ContentType: { } contentType } && contentType.IsSubsetOf(s_text);
 

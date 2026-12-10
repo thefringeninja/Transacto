@@ -18,6 +18,6 @@ public readonly struct GeneralLedgerEntrySequenceNumber : IEquatable<GeneralLedg
 	public static bool operator !=(GeneralLedgerEntrySequenceNumber left, GeneralLedgerEntrySequenceNumber right) =>
 		!left.Equals(right);
 
-	public override string ToString() => _value.ToString();
+	public override string ToString() => _value.ToString(CultureInfo.InvariantCulture);
 	public int ToInt32() => _value;
 }

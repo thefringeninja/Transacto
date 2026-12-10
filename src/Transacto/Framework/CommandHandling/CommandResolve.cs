@@ -4,9 +4,9 @@ public static class CommandResolve {
 	public static MessageHandlerResolver<Checkpoint> WhenEqualToHandlerMessageType(
 		IEnumerable<MessageHandler<Checkpoint>> handlers) {
 		var cache = (from handler in handlers
-			group handler by handler.Message
+					 group handler by handler.Message
 			into g
-			select g).ToDictionary(x => x.Key, x => x.ToArray());
+					 select g).ToDictionary(x => x.Key, x => x.ToArray());
 
 		return command => {
 			var type = command.GetType();

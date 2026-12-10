@@ -4,7 +4,7 @@ using Transacto.Testing;
 
 namespace Transacto.Application;
 
-internal class ChartOfAccountsTestRepository(IFactRecorder factRecorder) : IChartOfAccountsRepository {
+internal sealed class ChartOfAccountsTestRepository(IFactRecorder factRecorder) : IChartOfAccountsRepository {
 	private readonly FactRecorderRepository<ChartOfAccounts> _inner = new(factRecorder);
 
 	public ValueTask<Option<ChartOfAccounts>> GetOptional(CancellationToken cancellationToken = default)

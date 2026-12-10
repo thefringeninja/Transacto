@@ -13,7 +13,7 @@ public class FinancialStatementsIndexRepresentation(SiteRoot siteRoot) : Hal<Fin
 		yield return new Link("index", siteRoot.Uri.AbsolutePath, title: "Financial Statements");
 
 		var startOfYear = LocalDatePattern.Iso.Format(resource.StartOfYear);
-		var endOfYear =  LocalDatePattern.Iso.Format(resource.EndOfYear);
+		var endOfYear = LocalDatePattern.Iso.Format(resource.EndOfYear);
 
 		yield return new Link(FinancialStatements.Relation,
 			$"{siteRoot.Uri.AbsolutePath}/balance-sheet?thru={endOfYear}", title: "Balance Sheet");

@@ -44,16 +44,16 @@ public abstract record Report {
 
 	public record Operations([property: JsonIgnore] ImmutableArray<Line> lines) : Report(nameof(Operations), lines) {
 		protected override bool IsMatch(Account account) => account.CashFlowCategory == CashFlowCategory.Operations &&
-		                                                    account.IsReal;
+															account.IsReal;
 	}
 
 	public record Investment([property: JsonIgnore] ImmutableArray<Line> lines) : Report(nameof(Investment), lines) {
 		protected override bool IsMatch(Account account) => account.CashFlowCategory == CashFlowCategory.Investment &&
-		                                                    account.IsReal;
+															account.IsReal;
 	}
 
 	public record Finance([property: JsonIgnore] ImmutableArray<Line> lines) : Report(nameof(Finance), lines) {
 		protected override bool IsMatch(Account account) => account.CashFlowCategory == CashFlowCategory.Finance &&
-		                                                    account.IsReal;
+															account.IsReal;
 	}
 }

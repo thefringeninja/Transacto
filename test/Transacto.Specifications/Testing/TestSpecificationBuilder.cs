@@ -1,6 +1,6 @@
 ﻿namespace Transacto.Testing;
 
-internal class TestSpecificationBuilder : IScenarioGivenStateBuilder, IScenarioGivenNoneStateBuilder,
+internal sealed class TestSpecificationBuilder : IScenarioGivenStateBuilder, IScenarioGivenNoneStateBuilder,
 	IScenarioWhenStateBuilder, IScenarioThenStateBuilder, IScenarioThenNoneStateBuilder,
 	IScenarioThrowStateBuilder {
 	private readonly TestSpecificationBuilderContext _context;

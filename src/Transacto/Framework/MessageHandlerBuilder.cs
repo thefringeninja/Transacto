@@ -1,6 +1,6 @@
 namespace Transacto.Framework;
 
-internal class MessageHandlerBuilder<TMessage, TReturn>(
+internal sealed class MessageHandlerBuilder<TMessage, TReturn>(
 	Action<Func<TMessage, CancellationToken, ValueTask<TReturn>>> build)
 	: IMessageHandlerBuilder<TMessage, TReturn> {
 	public IMessageHandlerBuilder<TMessage, TReturn> Pipe(
@@ -15,7 +15,7 @@ internal class MessageHandlerBuilder<TMessage, TReturn>(
 
 	public void Handle(Func<TMessage, CancellationToken, ValueTask<TReturn>> handler) => build(handler);
 
-	private class WithPipeline(
+	private sealed class WithPipeline(
 		Action<Func<TMessage, CancellationToken, ValueTask<TReturn>>> build,
 		Func<Func<TMessage, CancellationToken, ValueTask<TReturn>>,
 				Func<TMessage, CancellationToken, ValueTask<TReturn>>>
@@ -36,7 +36,7 @@ internal class MessageHandlerBuilder<TMessage, TReturn>(
 			build(pipeline(handler));
 	}
 
-	private class WithTransformedPipeline<TCurrent>(
+	private sealed class WithTransformedPipeline<TCurrent>(
 		Action<Func<TMessage, CancellationToken, ValueTask<TReturn>>> build,
 		Func<Func<TCurrent, CancellationToken, ValueTask<TReturn>>,
 			Func<TMessage, CancellationToken, ValueTask<TReturn>>> pipeline)

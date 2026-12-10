@@ -23,7 +23,7 @@ public class GeneralLedger : AggregateRoot, IAggregateRoot<GeneralLedger> {
 
 	private GeneralLedger() { _state = new State(); }
 
-	protected override void ApplyEvent(object _) => _state = _ switch {
+	protected override void ApplyEvent(object @event) => _state = @event switch {
 		GeneralLedgerOpened e => _state with {
 			AccountingPeriod = AccountingPeriod.Open(e.OpenedOn)
 		},
@@ -108,7 +108,7 @@ public class GeneralLedger : AggregateRoot, IAggregateRoot<GeneralLedger> {
 		});
 	}
 
-	private record State {
+	private sealed record State {
 		public AccountingPeriod AccountingPeriod { get; init; } = AccountingPeriod.Empty;
 		public bool PeriodClosing { get; init; }
 	}

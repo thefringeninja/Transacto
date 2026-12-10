@@ -38,7 +38,7 @@ public class UnitOfWorkTests {
 		Assert.Single(UnitOfWork.Current.GetChanges());
 	}
 
-	private class TestAggregate : AggregateRoot, IAggregateRoot<TestAggregate> {
+	private sealed class TestAggregate : AggregateRoot, IAggregateRoot<TestAggregate> {
 		public override string Id { get; } = nameof(TestAggregate);
 		public static TestAggregate Factory() => new();
 

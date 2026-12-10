@@ -14,19 +14,19 @@ public class ProfitAndLoss(AccountingPeriod accountingPeriod, ChartOfAccounts ch
 		foreach (var account in _current.Where(x => x.Balance != Money.Zero)) {
 			switch (account) {
 				case IncomeAccount: {
-					if (account.Balance > Money.Zero) {
-						entry.ApplyDebit(new(account.AccountNumber, account.Balance), AccountIsDeactivated.Ignore);
-					} else {
-						entry.ApplyCredit(new(account.AccountNumber, -account.Balance), AccountIsDeactivated.Ignore);
-					}
+						if (account.Balance > Money.Zero) {
+							entry.ApplyDebit(new(account.AccountNumber, account.Balance), AccountMustBeActive.Ignore);
+						} else {
+							entry.ApplyCredit(new(account.AccountNumber, -account.Balance), AccountMustBeActive.Ignore);
+						}
 
-					continue;
-				}
+						continue;
+					}
 				case ExpenseAccount:
 					if (account.Balance > Money.Zero) {
-						entry.ApplyCredit(new(account.AccountNumber, account.Balance), AccountIsDeactivated.Ignore);
+						entry.ApplyCredit(new(account.AccountNumber, account.Balance), AccountMustBeActive.Ignore);
 					} else {
-						entry.ApplyDebit(new(account.AccountNumber, -account.Balance), AccountIsDeactivated.Ignore);
+						entry.ApplyDebit(new(account.AccountNumber, -account.Balance), AccountMustBeActive.Ignore);
 					}
 
 					continue;
@@ -38,9 +38,9 @@ public class ProfitAndLoss(AccountingPeriod accountingPeriod, ChartOfAccounts ch
 		var retainedEarnings = entry.Debits.Sum() - entry.Credits.Sum();
 
 		if (retainedEarnings < Money.Zero) {
-			entry.ApplyDebit(new(retainedEarningsAccount.AccountNumber, -retainedEarnings), AccountIsDeactivated.Ignore);
+			entry.ApplyDebit(new(retainedEarningsAccount.AccountNumber, -retainedEarnings), AccountMustBeActive.Ignore);
 		} else if (retainedEarnings > Money.Zero) {
-			entry.ApplyCredit(new(retainedEarningsAccount.AccountNumber, retainedEarnings), AccountIsDeactivated.Ignore);
+			entry.ApplyCredit(new(retainedEarningsAccount.AccountNumber, retainedEarnings), AccountMustBeActive.Ignore);
 		}
 
 		entry.Post();

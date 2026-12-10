@@ -3,6 +3,6 @@ using Serilog.Events;
 
 namespace Transacto;
 
-internal class FixieSink(TextWriter write) : ILogEventSink {
-	public void Emit(LogEvent logEvent) => write.WriteLine(logEvent.RenderMessage());
+internal sealed class FixieSink(TextWriter write) : ILogEventSink {
+	public void Emit(LogEvent logEvent) => write.WriteLine(logEvent.RenderMessage(CultureInfo.InvariantCulture));
 }

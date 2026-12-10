@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Collections.ObjectModel;
 using System.Net;
 using System.Reflection;
 using AngleSharp;
@@ -24,7 +25,7 @@ internal abstract class HalResult {
 	protected static readonly MediaType Html = new(HalHtmlContentType);
 }
 
-internal class HalResult<T>(T? resource, Checkpoint checkpoint, IHal hal, HttpStatusCode statusCode = HttpStatusCode.OK)
+internal sealed class HalResult<T>(T? resource, Checkpoint checkpoint, IHal hal, HttpStatusCode statusCode = HttpStatusCode.OK)
 	: HalResult, IResult {
 	public Task ExecuteAsync(HttpContext context) {
 		context.Response.StatusCode = (int)statusCode;
@@ -59,9 +60,9 @@ internal class HalResult<T>(T? resource, Checkpoint checkpoint, IHal hal, HttpSt
 			return headers.Accept.Count switch {
 				0 => new HalJsonResult(resource, hal),
 				_ => headers.Accept.Select(MediaType).Select(NegotiateFromMediaType).FirstOrDefault() ??
-				     NotAcceptableResult.Instance
+					 NotAcceptableResult.Instance
 			};
-			
+
 			IResult NegotiateFromMediaType(MediaType m) =>
 				(HalJson.IsSubsetOf(m), Html.IsSubsetOf(m) || m.SubTypeSuffix == "html") switch {
 					(true, false) => new HalJsonResult(resource, hal),
@@ -75,16 +76,16 @@ internal class HalResult<T>(T? resource, Checkpoint checkpoint, IHal hal, HttpSt
 		static MediaType MediaType(MediaTypeHeaderValue value) => new(value.MediaType);
 	}
 
-	private class HalJsonResult(T? resource, IHal hal) : IResult {
+	private sealed class HalJsonResult(T? resource, IHal hal) : IResult {
 		public async Task ExecuteAsync(HttpContext context) {
 			var representation = await hal.RepresentationOfAsync(resource);
-			
+
 			await context.Response.WriteAsJsonAsync(representation,
 				TransactoHttpSerializerOptions.HalJsonSerializerOptions, HalJsonContentType, context.RequestAborted);
 		}
 	}
 
-	private class HalHtmlResult(T? resource, IHal hal) : IResult {
+	private sealed class HalHtmlResult(T? resource, IHal hal) : IResult {
 		private static readonly HtmlParser s_HtmlParser = new();
 
 		private static readonly PrettyMarkupFormatter s_PrettyMarkupFormatter = new() {
@@ -92,18 +93,18 @@ internal class HalResult<T>(T? resource, Checkpoint checkpoint, IHal hal, HttpSt
 			NewLine = "\n"
 		};
 
-		private static IReadOnlyList<Type> GetLinkRenderers() =>
+		private static ReadOnlyCollection<Type> GetLinkRenderers() =>
 			typeof(T).Namespace is null
 				? []
 				: typeof(T).Assembly.GetTypes().Where(type =>
 						type.Namespace is not null &&
 						type.IsAssignableTo(typeof(ILinkMatcher)) &&
-						type.Name.EndsWith("_link") &&
+						type.Name.EndsWith("_link", StringComparison.Ordinal) &&
 						type.Namespace.Split('.').Any(typeof(T).Namespace!.StartsWith))
 					.ToList()
 					.AsReadOnly();
 
-		private static readonly IReadOnlyList<Type> s_LinkRenderers = GetLinkRenderers();
+		private static readonly ReadOnlyCollection<Type> s_LinkRenderers = GetLinkRenderers();
 
 		private readonly ConcurrentDictionary<Type, string> _typeNameCache = [];
 
@@ -111,7 +112,7 @@ internal class HalResult<T>(T? resource, Checkpoint checkpoint, IHal hal, HttpSt
 			var loggerFactory = context.RequestServices.GetRequiredService<ILoggerFactory>();
 
 			await using var htmlRenderer = new HtmlRenderer(context.RequestServices, loggerFactory);
-			
+
 			context.Response.ContentType = HalHtmlContentType;
 
 			var representation = await hal.RepresentationOfAsync(resource);
@@ -122,7 +123,7 @@ internal class HalResult<T>(T? resource, Checkpoint checkpoint, IHal hal, HttpSt
 			viewContext.GetTemplatedLink = link => {
 				foreach (var r in s_LinkRenderers) {
 					if ((bool)r.GetMethod("IsMatch", BindingFlags.Public | BindingFlags.Static)!
-					    .Invoke(null, [link])!) {
+						.Invoke(null, [link])!) {
 						return r;
 					}
 				}

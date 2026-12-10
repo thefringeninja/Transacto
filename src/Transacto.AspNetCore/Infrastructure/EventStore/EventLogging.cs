@@ -10,21 +10,21 @@ public partial class EventLogging(
 	KurrentDBClient eventStore,
 	IMessageTypeMapper messageTypeMapper,
 	ILogger<EventLogging> logger) : BackgroundService {
-	protected override async Task ExecuteAsync(CancellationToken cancellationToken) {
+	protected override async Task ExecuteAsync(CancellationToken stoppingToken) {
 		if (!logger.IsEnabled(LogLevel.Trace)) {
 			return;
 		}
 
 		await using var subscription = eventStore.SubscribeToAll(FromAll.Start,
-			filterOptions: new(EventTypeFilter.ExcludeSystemEvents()), cancellationToken: cancellationToken);
+			filterOptions: new(EventTypeFilter.ExcludeSystemEvents()), cancellationToken: stoppingToken);
 
-		await foreach (var message in subscription.Messages.WithCancellation(cancellationToken)) {
+		await foreach (var message in subscription.Messages.WithCancellation(stoppingToken)) {
 			if (message is not StreamMessage.Event(var resolvedEvent)) {
 				continue;
 			}
 
 			var eventRecord = resolvedEvent.Event;
-			
+
 			var e = messageTypeMapper.TryMap(eventRecord.EventType, out var messageType)
 				? JsonSerializer.Deserialize(eventRecord.Data.Span, messageType, TransactoSerializerOptions.Messages)
 				: null;

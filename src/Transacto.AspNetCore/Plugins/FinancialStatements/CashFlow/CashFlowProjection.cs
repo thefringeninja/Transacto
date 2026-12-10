@@ -5,7 +5,7 @@ using Transacto.Messages;
 
 namespace Transacto.Plugins.FinancialStatements.CashFlow;
 
-internal class CashFlowProjection : SQLiteProjection {
+internal sealed class CashFlowProjection : SQLiteProjection {
 	public CashFlowProjection() : base(new Scripts()) {
 		When<AccountDefined>(e => [
 			Sql.Int32(e.AccountNumber).ToDbParameter(nameof(e.AccountNumber).Underscore()),

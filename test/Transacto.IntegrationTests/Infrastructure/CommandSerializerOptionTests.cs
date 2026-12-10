@@ -7,6 +7,8 @@ using Transacto.Messages;
 namespace Transacto.Infrastructure;
 
 public class CommandSerializerOptionTests {
+	private static readonly JsonSerializerOptions s_indented = new() { WriteIndented = true };
+
 	public void Deserialization() {
 		var property = Guid.NewGuid().ToString();
 		var anotherProperty = Guid.NewGuid().ToString();
@@ -15,8 +17,7 @@ public class CommandSerializerOptionTests {
 		             {
 		             	"property": "{{property}}",
 		             	"businessTransaction": {
-		             		"testBusinessTransaction": {{JsonSerializer.Serialize(new TestBusinessTransaction { TransactionId = transactionId }, new JsonSerializerOptions {
-					             WriteIndented = true })}}
+		             		"testBusinessTransaction": {{JsonSerializer.Serialize(new TestBusinessTransaction { TransactionId = transactionId }, s_indented)}}
 		             	},
 		                 "anotherProperty": "{{anotherProperty}}"
 		             }
@@ -77,9 +78,9 @@ public class CommandSerializerOptionTests {
 	public void PostGeneralLedgerEntryJournalEntryRoundTripsThroughCommandOptions() {
 		var entry = new JournalEntry {
 			Description = "Opening balance",
-			Items = [
-				new JournalEntry.Item(1000, 10m, JournalEntry.Type.Debit),
-				new JournalEntry.Item(3000, 10m, JournalEntry.Type.Credit)
+			Lines = [
+				new DebitJournalLine{ AccountNumber = 1000, Amount = 10m },
+				new CreditJournalLine { AccountNumber = 3000, Amount = 10m },
 			]
 		};
 		var command = new PostGeneralLedgerEntry {
@@ -93,22 +94,22 @@ public class CommandSerializerOptionTests {
 
 		using var document = JsonDocument.Parse(json);
 		Assert.Equal(2, document.RootElement.GetProperty("document").GetProperty("journalEntry")
-			.GetProperty("items").GetArrayLength());
+			.GetProperty("lines").GetArrayLength());
 
 		var copy = Assert.IsType<PostGeneralLedgerEntry>(JsonSerializer.Deserialize<PostGeneralLedgerEntry>(json,
 			TransactoHttpSerializerOptions.BusinessTransactions(typeof(JournalEntry))));
 		var journalEntry = Assert.IsType<JournalEntry>(copy.BusinessTransaction);
 		Assert.Equal(entry.Description, journalEntry.Description);
-		Assert.Equal(entry.Items, journalEntry.Items);
+		Assert.Equal(entry.Lines, journalEntry.Lines);
 	}
 
-	private class TestCommand {
+	private sealed class TestCommand {
 		public string AnotherProperty { get; set; } = null!;
 		public string Property { get; set; } = null!;
 		public IBusinessTransaction BusinessTransaction { get; set; } = null!;
 	}
 
-	internal class TestBusinessTransaction : IBusinessTransaction {
+	internal sealed class TestBusinessTransaction : IBusinessTransaction {
 		public Guid TransactionId { get; set; }
 
 		public GeneralLedgerEntrySequenceNumber? SequenceNumber { get; set; }

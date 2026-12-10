@@ -4,16 +4,16 @@ using Transacto.Framework.Http.Html;
 
 namespace Transacto.Plugins.FinancialStatements.CashFlow;
 
-internal class CashFlowReportsRepresentation(SiteRoot siteRoot, GetFormatter getFormatter)
+internal sealed class CashFlowReportsRepresentation(SiteRoot siteRoot, GetFormatter getFormatter)
 	: Hal<CashFlowReports>, IHalState<CashFlowReports>, IHalLinks<CashFlowReports> {
-	
+
 	public object StateFor(CashFlowReports resource) => resource;
 
 	public IEnumerable<Link> LinksFor(CashFlowReports resource) {
 		yield return new Link("index", "/", title: "Home");
-		
+
 		yield return new Link("index", siteRoot.Uri.AbsolutePath, title: "Financial Statements");
-		
+
 		var now = LocalDate.FromDateTime(DateTime.Now);
 		var firstOfYear = now.PlusDays(-now.DayOfYear + 1);
 		var current = resource.Groups.Select(group => group.ReportRange).ToArray();
@@ -35,7 +35,7 @@ internal class CashFlowReportsRepresentation(SiteRoot siteRoot, GetFormatter get
 			yield return new Link(FinancialStatements.Relation,
 				$"{siteRoot.Uri.AbsolutePath}/cash-flow?{withLastPeriod}",
 				title: "Compare with last period");
-			
+
 			if (period.Days != 0) {
 				yield break;
 			}

@@ -3,7 +3,7 @@ using Transacto.Framework;
 namespace Transacto.Testing;
 
 public class FactRecorder : IFactRecorder {
-	private readonly IDictionary<string, IAggregateRoot> _aggregates = new Dictionary<string, IAggregateRoot>();
+	private readonly Dictionary<string, IAggregateRoot> _aggregates = [];
 	private readonly List<Fact> _recordedFacts = [];
 
 	public void Record(string identifier, IEnumerable<object> events) =>

@@ -45,7 +45,7 @@ public class AccountingPeriodClosingProcessIntegrationTests(TextWriter textWrite
 			AccountingPeriodClosed? accountingPeriodClosed = null;
 			Position? position = null;
 			Position? checkpoint = null;
-			
+
 			await foreach (var message in subscription.Messages) {
 				if (message is not StreamMessage.Event(var resolvedEvent)) {
 					continue;

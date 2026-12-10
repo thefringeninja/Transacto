@@ -29,8 +29,8 @@ public abstract class StreamStoreFeedProjection<TFeedEntry>(
 				new NewStreamMessage(Guid.NewGuid(), messageTypeMapper.Map(typeof(TEvent)),
 					JsonSerializer.Serialize(target, _serializerOptions),
 					JsonSerializer.Serialize(new Dictionary<string, string> {
-						["commit"] = e.Position.CommitPosition.ToString(),
-						["prepare"] = e.Position.PreparePosition.ToString()
+						["commit"] = e.Position.CommitPosition.ToString(CultureInfo.InvariantCulture),
+						["prepare"] = e.Position.PreparePosition.ToString(CultureInfo.InvariantCulture)
 					})), ct);
 		});
 }

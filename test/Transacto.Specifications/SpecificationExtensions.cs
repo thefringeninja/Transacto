@@ -4,13 +4,13 @@ using KellermanSoftware.CompareNetObjects;
 using KellermanSoftware.CompareNetObjects.TypeComparers;
 using Transacto.Framework;
 using Transacto.Testing;
-using Transacto.Testing.Http;
 using Transacto.Testing.Comparers;
+using Transacto.Testing.Http;
 
 namespace Transacto;
 
 public static class SpecificationExtensions {
-	private static IExceptionComparer CreateExceptionComparer() =>
+	private static CompareNetObjectsBasedExceptionComparer CreateExceptionComparer() =>
 		new CompareNetObjectsBasedExceptionComparer(new CompareLogic(new ComparisonConfig {
 			MembersToIgnore =
 				{ nameof(Exception.Source), nameof(Exception.StackTrace), nameof(Exception.TargetSite) }
@@ -52,16 +52,18 @@ public static class SpecificationExtensions {
 		var runner = new EventCentricTestSpecificationRunner(comparer, handler, factRecorder);
 		var result = await runner.Run(specification);
 
-		if (!result.Failed) return;
+		if (!result.Failed)
+			return;
 		if (result.ButException is Some<Exception> { Value: var exception }) {
 			await using var writer = new StringWriter();
 			writer.WriteLine("  Expected: {0} event(s),", result.Specification.Thens.Length);
 			writer.WriteLine("  But was:  {0}", exception);
 
-			throw new Exception(writer.ToString());
+			throw new SpecificationFailedException(writer.ToString());
 		}
 
-		if (result.ButEvents is not Some<Fact[]> { Value: var events }) return;
+		if (result.ButEvents is not Some<Fact[]> { Value: var events })
+			return;
 
 		if (events.Length != result.Specification.Thens.Length) {
 			await using var writer = new StringWriter();
@@ -72,7 +74,7 @@ public static class SpecificationExtensions {
 				events.Length,
 				string.Join(",", events.Select(_ => _.Event.GetType().Name).ToArray()));
 
-			throw new Exception(writer.ToString());
+			throw new SpecificationFailedException(writer.ToString());
 		}
 
 		await using (var writer = new StringWriter()) {
@@ -81,12 +83,12 @@ public static class SpecificationExtensions {
 				string.Join(",", result.Specification.Thens.Select(_ => _.Event.GetType().Name).ToArray()));
 			await writer.WriteLineAsync("  But found the following differences:");
 			foreach (var difference in
-			         result.Specification.Thens.Zip(events,
-					         (expected, actual) => new Tuple<Fact, Fact>(expected, actual))
-				         .SelectMany(_ => comparer.Compare(_.Item1, _.Item2)))
+					 result.Specification.Thens.Zip(events,
+							 (expected, actual) => new Tuple<Fact, Fact>(expected, actual))
+						 .SelectMany(_ => comparer.Compare(_.Item1, _.Item2)))
 				writer.WriteLine("    {0}", difference.Message);
 
-			throw new Exception(writer.ToString());
+			throw new SpecificationFailedException(writer.ToString());
 		}
 	}
 
@@ -111,16 +113,18 @@ public static class SpecificationExtensions {
 		var runner = new ExceptionCentricTestSpecificationRunner(comparer, handler, factRecorder);
 		var result = await runner.Run(specification);
 
-		if (!result.Failed) return;
+		if (!result.Failed)
+			return;
 		if (result.ButException is Some<Exception> { Value: var exception }) {
 			await using var writer = new StringWriter();
 			writer.WriteLine("  Expected: {0},", result.Specification.Throws);
 			writer.WriteLine("  But was:  {0}", exception);
 
-			throw new Exception(writer.ToString());
+			throw new SpecificationFailedException(writer.ToString());
 		}
 
-		if (result.ButEvents is not Some<Fact[]> { Value: var events }) return;
+		if (result.ButEvents is not Some<Fact[]> { Value: var events })
+			return;
 
 		await using (var writer = new StringWriter()) {
 			writer.WriteLine("  Expected: {0},", result.Specification.Throws);
@@ -128,7 +132,7 @@ public static class SpecificationExtensions {
 				events.Length,
 				string.Join(",", events.Select(_ => _.GetType().Name).ToArray()));
 
-			throw new Exception(writer.ToString());
+			throw new SpecificationFailedException(writer.ToString());
 		}
 	}
 
@@ -140,7 +144,8 @@ public static class SpecificationExtensions {
 		ArgumentNullException.ThrowIfNull(client);
 		var result = await new HttpCentricTestSpecificationRunner(client).Run(specification);
 
-		if (!result.Failed) return;
+		if (!result.Failed)
+			return;
 
 		await using var writer = new StringWriter();
 		await writer.WriteLineAsync($"  Step {result.Step + 1} failed.");
@@ -164,18 +169,24 @@ public static class SpecificationExtensions {
 			await writer.WriteLineAsync(diff);
 		}
 
-		throw new Exception(writer.ToString());
+		throw new SpecificationFailedException(writer.ToString());
 	}
 
-	private class JsonDocumentComparer(RootComparer rootComparer) : BaseTypeComparer(rootComparer) {
+	private sealed class JsonDocumentComparer(RootComparer rootComparer) : BaseTypeComparer(rootComparer) {
 		public override bool IsTypeMatch(Type type1, Type type2) {
 			return type1 == type2 && type1 == typeof(JsonDocument);
 		}
 
 		public override void CompareType(CompareParms parms) {
-			if (parms.Object1.ToString() == parms.Object2.ToString()) return;
+			if (parms.Object1.ToString() == parms.Object2.ToString())
+				return;
 
 			AddDifference(parms);
 		}
 	}
 }
+
+/// <summary>
+///     Thrown when a specification does not hold.
+/// </summary>
+public sealed class SpecificationFailedException(string message) : Exception(message);

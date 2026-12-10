@@ -1,4 +1,3 @@
-using System.Globalization;
 using AutoFixture;
 using AutoFixture.Kernel;
 using NodaTime;
@@ -18,7 +17,7 @@ internal static class FixtureExtensions {
 			composer.FromFactory(() =>
 				new AccountNumberWidth((int)new SpecimenContext(fixture).Resolve(new RangedNumberRequest(typeof(int),
 					AccountNumberWidth.Min.ToInt32(), AccountNumberWidth.Max.ToInt32())))));
-	
+
 	public static void CustomizeChartOfAccountsSettings(this IFixture fixture) =>
 		fixture.Customize<ChartOfAccountsSettings>(composer =>
 			composer.FromFactory<AccountNumberWidth, int, int, int>((width, receivable, payable, retained) =>
@@ -66,7 +65,7 @@ internal static class FixtureExtensions {
 			(TAccount)Account.For(
 				new AccountNumber(lowestAccountNumber + number % 1000),
 				name,
-				((CashFlowCategory[])[cashFlowCategory, ..cashFlowCategories])
+				((CashFlowCategory[])[cashFlowCategory, .. cashFlowCategories])
 				[category % (cashFlowCategories.Length + 1)]
 			)));
 
@@ -78,12 +77,12 @@ internal static class FixtureExtensions {
 	public static void CustomizeDecimalRange(this IFixture fixture) =>
 		fixture.Customizations.Add(new BoundedDecimalRangeSpecimenBuilder());
 
-	private class BoundedDecimalRangeSpecimenBuilder : ISpecimenBuilder {
+	private sealed class BoundedDecimalRangeSpecimenBuilder : ISpecimenBuilder {
 		private const decimal Cap = 10_000m;
 
 		public object Create(object request, ISpecimenContext context) {
 			if (request is not RangedNumberRequest { OperandType: var type } ranged ||
-			    type != typeof(decimal)) {
+				type != typeof(decimal)) {
 				return new NoSpecimen();
 			}
 
@@ -122,8 +121,8 @@ internal static class FixtureExtensions {
 	}
 
 
-	private class IncreasingDateTimeOffsetGenerator(DateTimeOffset seed) : ISpecimenBuilder {
-		private int _baseValue = 0;
+	private sealed class IncreasingDateTimeOffsetGenerator(DateTimeOffset seed) : ISpecimenBuilder {
+		private int _baseValue;
 
 		public object Create(object request, ISpecimenContext context) =>
 			typeof(DateTimeOffset) != request?.GetType()

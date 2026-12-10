@@ -3,7 +3,7 @@ using Transacto.Messages;
 namespace Transacto.Domain;
 
 public class GeneralLedgerEntryNotFoundException(GeneralLedgerEntryIdentifier generalLedgerEntryIdentifier)
-	: Exception(FormatMessage(generalLedgerEntryIdentifier).ToString()), IFormattableMessage {
+	: Exception(FormattableString.Invariant(FormatMessage(generalLedgerEntryIdentifier))), IFormattableMessage {
 	public GeneralLedgerEntryIdentifier GeneralLedgerEntryIdentifier { get; } = generalLedgerEntryIdentifier;
 
 	private static FormattableString FormatMessage(GeneralLedgerEntryIdentifier generalLedgerEntryIdentifier) =>

@@ -1,8 +1,8 @@
 using System.Data;
 using System.Data.Common;
 using System.Runtime.CompilerServices;
-using Projac.SQLite;
 using Projac.Sql;
+using Projac.SQLite;
 using Transacto.Framework.Projections;
 
 namespace Transacto.Infrastructure.SQLite;

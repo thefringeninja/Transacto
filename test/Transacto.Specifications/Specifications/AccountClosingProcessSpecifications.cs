@@ -77,7 +77,7 @@ public static class AccountClosingProcessSpecifications {
 				RetainedEarningsAccountNumber = retainedEarnings.AccountNumber.ToInt32(),
 				ClosingGeneralLedgerEntryId = closingGeneralLedgerEntryIdentifier.ToGuid(),
 				GeneralLedgerEntryIds =
-					[..Array.ConvertAll(generalLedgerEntryIdentifiers, identifier => identifier.ToGuid())]
+					[.. Array.ConvertAll(generalLedgerEntryIdentifiers, identifier => identifier.ToGuid())]
 			};
 			var net = income - expense;
 			var generalLedgerEntryFacts = generalLedgerEntryIdentifiers.SelectMany((identifier, index) =>
@@ -200,7 +200,7 @@ public static class AccountClosingProcessSpecifications {
 					new AccountingPeriodClosed {
 						Period = AccountingPeriod.Open(openedOn).ToString(),
 						GeneralLedgerEntryIds =
-							[..Array.ConvertAll(generalLedgerEntryIdentifiers, identifier => identifier.ToGuid())],
+							[.. Array.ConvertAll(generalLedgerEntryIdentifiers, identifier => identifier.ToGuid())],
 						ClosingGeneralLedgerEntryId = closingGeneralLedgerEntryIdentifier.ToGuid(),
 						Balance = [
 							..new[] {

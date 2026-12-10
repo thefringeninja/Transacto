@@ -2,4 +2,4 @@ using AutoFixture;
 
 namespace Transacto;
 
-partial class ScenarioFixture : Fixture;
+sealed partial class ScenarioFixture : Fixture;

@@ -45,7 +45,7 @@ public class ChartOfAccounts : AggregateRoot, IAggregateRoot<ChartOfAccounts> {
 		MustBeActive(accountNumber);
 		return Get<TAccount>(accountNumber);
 	}
-	protected override void ApplyEvent(object _) => _state = _ switch {
+	protected override void ApplyEvent(object @event) => _state = @event switch {
 		ChartOfAccountsConfigured e => _state with {
 			Settings = new ChartOfAccountsSettings(
 				new(e.AccountNumberWidth),
@@ -95,6 +95,7 @@ public class ChartOfAccounts : AggregateRoot, IAggregateRoot<ChartOfAccounts> {
 
 	public void DeactivateAccount(AccountNumber accountNumber) {
 		MustContainAccountNumber(accountNumber);
+		MustNotBeControlAccount(accountNumber);
 
 		if (IsInactive(accountNumber)) {
 			return;
@@ -127,11 +128,15 @@ public class ChartOfAccounts : AggregateRoot, IAggregateRoot<ChartOfAccounts> {
 	}
 
 	public void MustBeActive(AccountNumber accountNumber) {
-		if (_state.Accounts[accountNumber].IsActive) {
+		if (!_state.Accounts.TryGetValue(accountNumber, out var account)) {
+			throw new AccountNotFoundException(accountNumber);
+		}
+
+		if (account.IsActive) {
 			return;
 		}
 
-		throw new Exception();
+		throw new AccountDeactivatedException(accountNumber);
 	}
 
 	private void MustNotContainAccountNumber(AccountNumber accountNumber) {
@@ -146,17 +151,26 @@ public class ChartOfAccounts : AggregateRoot, IAggregateRoot<ChartOfAccounts> {
 		}
 	}
 
+	private void MustNotBeControlAccount(AccountNumber accountNumber) {
+		if (accountNumber == _state.Settings.AccountsPayable
+			|| accountNumber == _state.Settings.AccountsReceivable
+			|| accountNumber == _state.Settings.RetainedEarnings) {
+			throw new ControlAccountCannotBeDeactivatedException(accountNumber,
+				_state.Accounts[accountNumber].Account.AccountName);
+		}
+	}
+
 	public bool IsInactive(AccountNumber accountNumber) =>
 		!_state.Accounts.TryGetValue(accountNumber, out var account) || !account.IsActive;
 
 	public bool IsActive(AccountNumber accountNumber) =>
 		_state.Accounts.TryGetValue(accountNumber, out var account) && account.IsActive;
 
-	private record State {
+	private sealed record State {
 		public ImmutableDictionary<AccountNumber, AccountInfo> Accounts { get; init; }
 			= ImmutableDictionary<AccountNumber, AccountInfo>.Empty;
 
-		public record AccountInfo(Account Account, bool IsActive = true);
+		public sealed record AccountInfo(Account Account, bool IsActive = true);
 
 		public ChartOfAccountsSettings Settings { get; init; } = ChartOfAccountsSettings.Default;
 	}

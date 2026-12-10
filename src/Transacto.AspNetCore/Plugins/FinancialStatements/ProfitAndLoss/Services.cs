@@ -14,7 +14,7 @@ internal static class Services {
 			.Select(GetReportAsync)
 			.ToArrayAsync(ct);
 
-		return new ProfitAndLossReports([..reports]);
+		return new ProfitAndLossReports([.. reports]);
 
 		async ValueTask<ReportGroup> GetReportAsync((LocalDate startingOn, Period period) q,
 			CancellationToken ct) {
@@ -35,7 +35,7 @@ internal static class Services {
 
 			var lines = await result.Select(Report.Line.Create).ToArrayAsync(cancellationToken: ct);
 
-			return ReportGroup.Create(new ReportRange(q.startingOn, q.period), [..lines]);
+			return ReportGroup.Create(new ReportRange(q.startingOn, q.period), [.. lines]);
 		}
 	}
 }

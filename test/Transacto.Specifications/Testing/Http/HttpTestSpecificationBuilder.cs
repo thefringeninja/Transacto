@@ -1,6 +1,6 @@
 namespace Transacto.Testing.Http;
 
-internal class HttpTestSpecificationBuilder : IHttpScenarioWhenStateBuilder, IHttpScenarioThenStateBuilder {
+internal sealed class HttpTestSpecificationBuilder : IHttpScenarioWhenStateBuilder, IHttpScenarioThenStateBuilder {
 	private static readonly TimeSpan DefaultEventuallyTimeout = TimeSpan.FromSeconds(10);
 
 	private readonly HttpTestSpecificationBuilderContext _context;
