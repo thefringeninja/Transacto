@@ -11,13 +11,13 @@
 		<EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
 		<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
 	</PropertyGroup>
-	
+
 	<ItemGroup>
-		<None Include="build\**" Pack="true" PackagePath="build"/>
+		<None Include="build\**" Pack="true" PackagePath="build" />
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" PrivateAssets="all"/>
+		<PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" PrivateAssets="all" />
 		<PackageReference Include="Microsoft.CodeAnalysis.Analyzers" Version="3.11.0">
 			<PrivateAssets>all</PrivateAssets>
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -26,11 +26,10 @@
 
 	<ItemGroup>
 		<!-- Generator dependencies -->
-		<PackageReference Include="IndexRange" Version="1.1.1" PrivateAssets="all"/>
-		<PackageReference Include="Corvus.Json.CodeGeneration" Version="5.8.13" PrivateAssets="all"/>
-		<PackageReference Include="Corvus.Json.CodeGeneration.7" Version="5.8.13" PrivateAssets="all"/>
-		<PackageReference Include="System.Text.Json" Version="10.0.7" GeneratePathProperty="true"
-		                  PrivateAssets="all" />
+		<PackageReference Include="IndexRange" Version="1.1.1" PrivateAssets="all" />
+		<PackageReference Include="Corvus.Json.CodeGeneration.7" Version="5.8.14" PrivateAssets="all" />
+		<PackageReference Include="System.Text.Json" Version="11.0.1" GeneratePathProperty="true"
+											PrivateAssets="all" />
 
 		<Reference Include="$(PkgSystem_Text_Json)/analyzers/dotnet/roslyn4.4/cs/System.Text.Json.SourceGeneration.dll" />
 	</ItemGroup>
