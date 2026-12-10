@@ -121,6 +121,7 @@ public abstract class IntegrationTests : IAsyncDisposable {
 			.CreateLogger());
 
 		await _compose.StartAsync();
+		
 
 		var clientCertificate = LoadClientCertificate(_composeDirectory);
 		var eventStoreClientSettings = new KurrentDBClientSettings {

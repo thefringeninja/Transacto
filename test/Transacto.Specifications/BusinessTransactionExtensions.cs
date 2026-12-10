@@ -7,13 +7,14 @@ internal static class BusinessTransactionExtensions {
 		ChartOfAccounts chartOfAccounts) {
 		return businessTransaction switch {
 			JournalEntry entry => entry,
-			_ => new JournalEntry {
+			{ } entry => new JournalEntry {
+				Description = entry.GetType().ToString(),
 				Lines = [.. Items(businessTransaction)]
 			}
 		};
 
-		IEnumerable<JournalEntry.Line> Items(IBusinessTransaction businessTransaction) => businessTransaction
+		IEnumerable<JournalEntryLine> Items(IBusinessTransaction businessTransaction) => businessTransaction
 			.GetTransactionItems(chartOfAccounts)
-			.Select(JournalEntry.Line.FromTransactionItem);
+			.Select(JournalEntryLine.FromTransactionItem);
 	}
 }

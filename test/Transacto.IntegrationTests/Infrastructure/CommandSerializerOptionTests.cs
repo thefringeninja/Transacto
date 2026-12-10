@@ -79,8 +79,8 @@ public class CommandSerializerOptionTests {
 		var entry = new JournalEntry {
 			Description = "Opening balance",
 			Lines = [
-				new JournalEntry.Debit(1000, 10m),
-				new JournalEntry.Credit(3000, 10m)
+				new DebitJournalLine{ AccountNumber = 1000, Amount = 10m },
+				new CreditJournalLine { AccountNumber = 3000, Amount = 10m },
 			]
 		};
 		var command = new PostGeneralLedgerEntry {
@@ -94,7 +94,7 @@ public class CommandSerializerOptionTests {
 
 		using var document = JsonDocument.Parse(json);
 		Assert.Equal(2, document.RootElement.GetProperty("document").GetProperty("journalEntry")
-			.GetProperty("items").GetArrayLength());
+			.GetProperty("lines").GetArrayLength());
 
 		var copy = Assert.IsType<PostGeneralLedgerEntry>(JsonSerializer.Deserialize<PostGeneralLedgerEntry>(json,
 			TransactoHttpSerializerOptions.BusinessTransactions(typeof(JournalEntry))));

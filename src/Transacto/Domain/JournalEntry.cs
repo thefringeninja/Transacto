@@ -1,10 +1,43 @@
-using System.Collections.Immutable;
-
 namespace Transacto.Domain;
 
-public partial class JournalEntry : IBusinessTransaction {
-	public string? Description { get; init; }
-	public ImmutableArray<Line> Lines { get; init; } = [];
+sealed partial record CreditJournalLine {
+	public TransactionItem ToTransactionItem() => new Credit(new AccountNumber(AccountNumber), new Money(Amount));
+	public static JournalEntryLine FromTransactionItem(Credit credit) => new CreditJournalLine {
+		AccountNumber = credit.AccountNumber.ToInt32(),
+		Amount = credit.Amount.ToDecimal()
+	};
+}
+
+sealed partial record DebitJournalLine {
+	public TransactionItem ToTransactionItem() => new Debit(new AccountNumber(AccountNumber), new Money(Amount));
+	public static JournalEntryLine FromTransactionItem(Debit debit) => new DebitJournalLine {
+		AccountNumber = debit.AccountNumber.ToInt32(),
+		Amount = debit.Amount.ToDecimal()
+	};
+}
+
+readonly partial union JournalEntryLine {
+	public int AccountNumber => this switch {
+		CreditJournalLine { AccountNumber: var accountNumber } => accountNumber,
+		DebitJournalLine { AccountNumber: var accountNumber } => accountNumber
+	};
+	public decimal Amount => this switch {
+		CreditJournalLine { Amount: var amount } => amount,
+		DebitJournalLine { Amount: var amount } => amount
+	};
+
+	public TransactionItem ToTransactionItem() => this switch {
+		CreditJournalLine c => c.ToTransactionItem(),
+		DebitJournalLine d => d.ToTransactionItem()
+	};
+
+	public static JournalEntryLine FromTransactionItem(TransactionItem item) => item switch {
+		Credit c => CreditJournalLine.FromTransactionItem(c),
+		Debit d => DebitJournalLine.FromTransactionItem(d)
+	};
+}
+
+sealed partial record JournalEntry : IBusinessTransaction {
 	public GeneralLedgerEntrySequenceNumber? SequenceNumber { get; set; }
 	public static GeneralLedgerEntryNumberPrefix Prefix { get; } = new("journalEntry");
 	public GeneralLedgerEntryNumber? ReferenceNumber =>
@@ -12,34 +45,4 @@ public partial class JournalEntry : IBusinessTransaction {
 
 	public IEnumerable<TransactionItem> GetTransactionItems(ChartOfAccounts chartOfAccounts) =>
 		Lines.OrderBy(line => line.AccountNumber).Select(x => x.ToTransactionItem());
-
-	public record Credit(int AccountNumber, decimal Amount) {
-		public TransactionItem ToTransactionItem() => new Domain.Credit(new AccountNumber(AccountNumber), new Money(Amount));
-		public static Line FromTransactionItem(Domain.Credit credit) => new Credit(credit.AccountNumber.ToInt32(), credit.Amount.ToDecimal());
-	}
-	public record Debit(int AccountNumber, decimal Amount) {
-		public TransactionItem ToTransactionItem() => new Domain.Debit(new AccountNumber(AccountNumber), new Money(Amount));
-		public static Line FromTransactionItem(Domain.Debit debit) => new Debit(debit.AccountNumber.ToInt32(), debit.Amount.ToDecimal());
-
-	}
-	public readonly union Line(Credit, Debit) {
-		public int AccountNumber => this switch {
-			Credit(var value, _) => value,
-			Debit(var value, _) => value
-		};
-		public decimal Amount => this switch {
-			Credit(_, var value) => value,
-			Debit(_, var value) => value
-		};
-
-		public TransactionItem ToTransactionItem() => this switch {
-			Credit c => c.ToTransactionItem(),
-			Debit d => d.ToTransactionItem()
-		};
-
-		public static Line FromTransactionItem(TransactionItem item) => item switch {
-			Domain.Credit c => Credit.FromTransactionItem(c),
-			Domain.Debit d => Debit.FromTransactionItem(d)
-		};
-	}
 }

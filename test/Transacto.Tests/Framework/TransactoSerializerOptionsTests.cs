@@ -9,8 +9,14 @@ public class TransactoSerializerOptionsTests {
 		var entry = new JournalEntry {
 			Description = "Opening balance",
 			Lines = [
-				new JournalEntry.Debit(1000, 10m),
-				new JournalEntry.Credit(3000, 10m)
+				new DebitJournalLine {
+					AccountNumber = 1000,
+					Amount= 10m
+				},
+				new DebitJournalLine {
+					AccountNumber = 3000,
+					Amount= 10m
+				},
 			],
 			SequenceNumber = sequenceNumber
 		};
@@ -22,7 +28,7 @@ public class TransactoSerializerOptionsTests {
 
 		Assert.Equal("Opening balance", root.GetProperty("description").GetString());
 		Assert.Equal(7, root.GetProperty("sequenceNumber").GetInt32());
-		Assert.Equal(2, root.GetProperty("items").GetArrayLength());
+		Assert.Equal(2, root.GetProperty("lines").GetArrayLength());
 
 		var copy = Assert.IsType<JournalEntry>(
 			JsonSerializer.Deserialize<JournalEntry>(bytes, TransactoSerializerOptions.Messages));

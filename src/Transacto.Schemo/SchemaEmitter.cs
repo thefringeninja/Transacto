@@ -465,7 +465,7 @@ internal sealed class SchemaEmitter {
 			builder.Append("[System.Text.Json.Serialization.JsonConverter(typeof(").Append(name).Append("JsonConverter))]\n");
 		}
 
-		builder.Append("public union ").Append(name).Append('(')
+		builder.Append("public partial union ").Append(name).Append('(')
 			.Append(string.Join(", ", branches.Select(b => TypeOf(b, item)))).Append(");\n\n");
 
 		if (discriminator is null) {
