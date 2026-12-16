@@ -1,11 +1,11 @@
 using System.Collections;
 using System.Collections.Concurrent;
-using System.Data.SQLite;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
 using Grpc.Core.Interceptors;
 using KurrentDB.Client;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Internal;
 using Microsoft.Extensions.WebEncoders;
@@ -31,7 +31,7 @@ public static partial class WebApplicationBuilderExtensions {
 	extension(IServiceCollection services) {
 		public IServiceCollection AddTransacto(KurrentDBClientSettings eventStoreClientSettings,
 			NpgsqlConnectionStringBuilder npgsqlConnectionStringBuilder,
-			Func<Type, SQLiteConnectionStringBuilder> sqliteConnectionStringBuilderFactory,
+			Func<Type, SqliteConnectionStringBuilder> SqliteConnectionStringBuilderFactory,
 			IStreamStore streamStore, params IPlugin[] plugins) {
 			var sharedServices = new ServiceCollection();
 
@@ -143,7 +143,7 @@ public static partial class WebApplicationBuilderExtensions {
 						.AddProjectionHost<NpgsqlProjectionHost>()
 						.AddProjectionHost<StreamStoreProjectionHost>()
 						.AddSingleton<ProjectionsController>()
-						.AddSingleton(sqliteConnectionStringBuilderFactory)
+						.AddSingleton(SqliteConnectionStringBuilderFactory)
 						.AddSingleton(NpgsqlDataSourceBuilderFactory(plugin, loggerFactory).Build())
 						.AddSingleton(sharedDependencies.GetRequiredService<IConfiguration>())
 						.AddSingleton(sharedDependencies.GetRequiredService<IWebHostEnvironment>())

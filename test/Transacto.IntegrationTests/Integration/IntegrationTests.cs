@@ -1,4 +1,3 @@
-using System.Data.SQLite;
 using System.Net;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
@@ -8,6 +7,7 @@ using Grpc.Core;
 using KurrentDB.Client;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NodaTime;
@@ -121,7 +121,7 @@ public abstract class IntegrationTests : IAsyncDisposable {
 			.CreateLogger());
 
 		await _compose.StartAsync();
-		
+
 
 		var clientCertificate = LoadClientCertificate(_composeDirectory);
 		var eventStoreClientSettings = new KurrentDBClientSettings {
@@ -196,12 +196,10 @@ public abstract class IntegrationTests : IAsyncDisposable {
 			}
 		}
 
-		SQLiteConnectionStringBuilder SQLiteInTempFolder(Type projectionType) {
+		SqliteConnectionStringBuilder SQLiteInTempFolder(Type projectionType) {
 			var dataSource = Path.Combine(Path.GetTempPath(), $"{projectionType.FullName}-{_runId}.db");
 			_sqliteDatabases.Add(new FileInfo(dataSource));
-			return new SQLiteConnectionStringBuilder {
-				JournalMode = SQLiteJournalModeEnum.Wal,
-				SyncMode = SynchronizationModes.Off,
+			return new SqliteConnectionStringBuilder {
 				DataSource = dataSource
 			};
 		}

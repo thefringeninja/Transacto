@@ -1,12 +1,10 @@
-using System.Data.SQLite;
+using Microsoft.Data.Sqlite;
 
 // ReSharper disable once CheckNamespace
 namespace Microsoft.Extensions.DependencyInjection;
 
-public static class SQLiteConnectionStringBuilderFactories {
-	public static SQLiteConnectionStringBuilder OnDisk(Type projectionType) => new() {
-		JournalMode = SQLiteJournalModeEnum.Wal,
-		SyncMode = SynchronizationModes.Off,
+public static class SqliteConnectionStringBuilderFactories {
+	public static SqliteConnectionStringBuilder OnDisk(Type projectionType) => new() {
 		DataSource = $"{projectionType.FullName}.db"
 	};
 }

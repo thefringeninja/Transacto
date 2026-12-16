@@ -1,8 +1,8 @@
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
-using System.Data.SQLite;
 using Hallo;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.Sqlite;
 using NodaTime;
 using Transacto.Domain;
 using Transacto.Framework;
@@ -82,7 +82,7 @@ internal sealed class GeneralLedger : IPlugin {
 		.AddSQLiteProjection<LedgerEntryIndex.LedgerEntryIndexProjection>()
 		.AddSingleton<LedgerEntryIndex.SearchJournalEntriesAsync>(provider => {
 			var connectionFactory =
-				provider.GetRequiredKeyedService<Func<SQLiteConnection>>(
+				provider.GetRequiredKeyedService<Func<SqliteConnection>>(
 					typeof(LedgerEntryIndex.LedgerEntryIndexProjection));
 
 			return async (prefix, ct) => {
@@ -90,7 +90,8 @@ internal sealed class GeneralLedger : IPlugin {
 				await using var connection = connectionFactory();
 				await connection.OpenAsync(ct);
 
-				await using var command = new SQLiteCommand(connection) {
+				await using var command = new SqliteCommand {
+					Connection = connection,
 					CommandText = """
 					              SELECT COALESCE(reference_number, '') AS reference_number, general_ledger_entry_id, created_on
 					              FROM ledger_entry_index

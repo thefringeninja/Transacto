@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
-using System.Data.SQLite;
 using Dapper;
+using Microsoft.Data.Sqlite;
 using NodaTime;
 using Transacto.Messages;
 using Transacto.Plugins.FinancialStatements.ProfitAndLoss;
@@ -8,7 +8,7 @@ using Transacto.Plugins.FinancialStatements.ProfitAndLoss;
 namespace Transacto.Plugins.FinancialStatements.CashFlow;
 
 internal static class Services {
-	public static async Task<CashFlowReports> CashFlowReportsAsync(Func<SQLiteConnection> connectionFactory,
+	public static async Task<CashFlowReports> CashFlowReportsAsync(Func<SqliteConnection> connectionFactory,
 		GetProfitAndLossReportsAsync getProfitAndLossReportsAsync,
 		ImmutableArray<(LocalDate startingon, Period period)> reportRanges,
 		CancellationToken ct) {

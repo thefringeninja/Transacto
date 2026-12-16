@@ -1,7 +1,7 @@
-using System.Data.SQLite;
 using System.Diagnostics;
 using System.Text.Json;
 using KurrentDB.Client;
+using Microsoft.Data.Sqlite;
 using Polly;
 using Projac.Sql;
 using Projac.Sql.Executors;
@@ -16,7 +16,7 @@ namespace Transacto.Infrastructure.SQLite;
 public partial class SQLiteProjectionHost<T>(
 	KurrentDBClient eventStore,
 	IMessageTypeMapper messageTypeMap,
-	Func<SQLiteConnection> connectionFactory,
+	Func<SqliteConnection> connectionFactory,
 	IPluginDescriptor plugin,
 	SQLiteProjection projection,
 	ILogger<SQLiteProjectionHost<T>> logger)
@@ -198,6 +198,11 @@ public partial class SQLiteProjectionHost<T>(
 	}
 
 	private void CreateSchema() {
+		_sqlExecutor.ExecuteNonQuery(Sql.NonQueryStatement(
+			"""
+			PRAGMA journal_mode = WAL;
+			PRAGMA synchronous = NORMAL;
+			"""));
 		_sqlExecutor.ExecuteNonQuery(Sql.NonQueryStatement(SQLiteScripts.CreateSchema));
 
 		sqlProjector.Project(new CreateSchema());
@@ -218,7 +223,7 @@ public partial class SQLiteProjectionHost<T>(
 
 		var statement = Sql.QueryStatement(SQLiteScripts.ReadCheckpoint);
 
-		using var command = new SQLiteCommand(statement.Text, connection);
+		using var command = new SqliteCommand(statement.Text, connection);
 
 		using var reader = command.ExecuteReader();
 		if (!reader.Read()) {
@@ -230,10 +235,10 @@ public partial class SQLiteProjectionHost<T>(
 		return position == Position.Start ? FromAll.Start : FromAll.After(position);
 	}
 
-	private static void WriteCheckpoint(SQLiteTransaction transaction, Position position) {
+	private static void WriteCheckpoint(SqliteTransaction transaction, Position position) {
 		var statement = Sql.QueryStatement(SQLiteScripts.WriteCheckpoint);
 
-		using var command = unchecked(new SQLiteCommand(statement.Text, transaction.Connection, transaction) {
+		using var command = unchecked(new SqliteCommand(statement.Text, transaction.Connection, transaction) {
 			Parameters = {
 				Sql.Int64((long)position.CommitPosition).ToDbParameter("commit"),
 				Sql.Int64((long)position.PreparePosition).ToDbParameter("prepare"),

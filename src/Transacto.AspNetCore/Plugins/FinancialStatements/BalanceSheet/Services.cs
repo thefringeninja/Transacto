@@ -1,12 +1,12 @@
 using System.Collections.Immutable;
-using System.Data.SQLite;
 using Dapper;
+using Microsoft.Data.Sqlite;
 using NodaTime;
 
 namespace Transacto.Plugins.FinancialStatements.BalanceSheet;
 
 internal static class Services {
-	public static async Task<BalanceSheetReports> GetBalanceSheetReportsAsync(Func<SQLiteConnection> connectionFactory,
+	public static async Task<BalanceSheetReports> GetBalanceSheetReportsAsync(Func<SqliteConnection> connectionFactory,
 		ImmutableArray<LocalDate> thru, CancellationToken ct) {
 		await using var connection = connectionFactory();
 
