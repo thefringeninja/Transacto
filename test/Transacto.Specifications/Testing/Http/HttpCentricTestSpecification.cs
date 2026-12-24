@@ -17,4 +17,4 @@ public record HttpWait(TimeSpan Delay, CancellationToken CancellationToken = def
 /// </summary>
 public record HttpEventually(HttpRequest Request, HttpResponse Expected, TimeSpan Timeout);
 
-public union HttpMessage(HttpRequest, HttpResponse, HttpWait, HttpEventually);
+public readonly union HttpMessage(HttpRequest, HttpResponse, HttpWait, HttpEventually);

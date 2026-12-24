@@ -3,7 +3,7 @@ using Transacto.Messages;
 namespace Transacto.Domain;
 
 public class AccountDeactivatedException(AccountNumber accountNumber)
-	: Exception(FormatMessage(accountNumber).ToString()), IFormattableMessage {
+	: Exception(FormattableString.Invariant(FormatMessage(accountNumber))), IFormattableMessage {
 	private static FormattableString FormatMessage(AccountNumber accountNumber) {
 		return $"Account {accountNumber} was deactivated.";
 	}

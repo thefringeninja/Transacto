@@ -1,5 +1,3 @@
-using AutoFixture;
-
 namespace Transacto;
 
 public partial class ScenarioFixture {
@@ -25,7 +23,7 @@ public partial class ScenarioFixture {
 		this.CustomizeCredit();
 
 		this.CustomizeDebit();
-		
+
 		this.CustomizeCashFlowCategory();
 	}
 }

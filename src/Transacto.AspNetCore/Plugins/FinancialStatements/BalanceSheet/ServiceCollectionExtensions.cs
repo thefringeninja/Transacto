@@ -1,6 +1,6 @@
 // ReSharper disable CheckNamespace
 
-using System.Data.SQLite;
+using Microsoft.Data.Sqlite;
 using Transacto.Plugins.FinancialStatements.BalanceSheet;
 
 namespace Microsoft.Extensions.DependencyInjection;
@@ -11,7 +11,7 @@ static partial class ServiceCollectionExtensions {
 		.AddSQLiteProjection<BalanceSheetProjection>()
 		.AddSingleton<GetBalanceSheetReportsAsync>(provider => {
 			var connectionFactory =
-				provider.GetRequiredKeyedService<Func<SQLiteConnection>>(typeof(BalanceSheetProjection));
+				provider.GetRequiredKeyedService<Func<SqliteConnection>>(typeof(BalanceSheetProjection));
 
 			return async (thru, ct) => await Services.GetBalanceSheetReportsAsync(connectionFactory, thru, ct);
 		})

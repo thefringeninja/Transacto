@@ -30,7 +30,7 @@ public class CompareNetObjectsBasedFactComparer : IFactComparer {
 	///     An enumeration of <see cref="FactComparisonDifference">differences</see>, or empty if none found.
 	/// </returns>
 	public IEnumerable<FactComparisonDifference> Compare(Fact expected, Fact actual) {
-		if (string.CompareOrdinal(expected.Identifier, actual.Identifier) != 0)
+		if (!string.Equals(expected.Identifier, actual.Identifier, StringComparison.Ordinal))
 			yield return new FactComparisonDifference(
 				expected,
 				actual,

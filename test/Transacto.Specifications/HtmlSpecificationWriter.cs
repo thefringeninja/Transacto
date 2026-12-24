@@ -23,7 +23,7 @@ public class HtmlSpecificationWriter(TextWriter writer) : ISpecificationWriter {
 	}
 
 	private void AddSpecification(string name, object specification) {
-		_specifications[_currentSpecificationGroup ?? throw new Exception("No specification group")]
+		_specifications[_currentSpecificationGroup ?? throw new InvalidOperationException("No specification group")]
 			.Add((name, specification));
 	}
 
@@ -46,10 +46,10 @@ public class HtmlSpecificationWriter(TextWriter writer) : ISpecificationWriter {
 			},
 			cancellationToken);
 
-		var output = await compiledTemplate.RunAsync(template => 
+		var output = await compiledTemplate.RunAsync(template =>
 			template.Model = _specifications.Select(pair => (pair.Key, pair.Value)));
 
-		await writer.WriteAsync(output);
+		await writer.WriteAsync(output.AsMemory(), cancellationToken);
 		await writer.FlushAsync(cancellationToken);
 		_specifications.Clear();
 	}
@@ -57,7 +57,7 @@ public class HtmlSpecificationWriter(TextWriter writer) : ISpecificationWriter {
 	private static async Task<string> GetTemplateAsync(CancellationToken cancellationToken) {
 		using var reader = new StreamReader(
 			typeof(ScenarioFixture).Assembly.GetManifestResourceStream(typeof(ScenarioFixture),
-				"HtmlSpecifications.cshtml") ?? throw new Exception("BUG!!1"));
+				"HtmlSpecifications.cshtml") ?? throw new InvalidOperationException("BUG!!1"));
 		return await reader.ReadToEndAsync(cancellationToken);
 	}
 }

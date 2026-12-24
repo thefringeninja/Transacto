@@ -29,11 +29,11 @@ public abstract class HttpSpecifications {
 	protected static HttpRequest PostGeneralLedgerEntry(GeneralLedgerEntryIdentifier identifier, LocalDate createdOn,
 		IBusinessTransaction businessTransaction) =>
 		HttpRequest.Command(new PostGeneralLedgerEntry {
-				GeneralLedgerEntryId = identifier.ToGuid(),
-				CreatedOn = createdOn,
-				BusinessTransaction = businessTransaction.ToJournalEntry(ChartOfAccounts.Factory()),
-				Period = AccountingPeriod.Open(createdOn).ToString()
-			}, "/general-ledger/entries",
+			GeneralLedgerEntryId = identifier.ToGuid(),
+			CreatedOn = createdOn,
+			BusinessTransaction = businessTransaction.ToJournalEntry(ChartOfAccounts.Factory()),
+			Period = AccountingPeriod.Open(createdOn).ToString()
+		}, "/general-ledger/entries",
 			TransactoHttpSerializerOptions.BusinessTransactions(typeof(JournalEntry)));
 
 	protected static HttpRequest OpenBooks(LocalDate openedOn) => HttpRequest.Command(new OpenGeneralLedger {

@@ -1,5 +1,4 @@
 ﻿using System.CommandLine;
-using System.Globalization;
 using AutoFixture.Kernel;
 using Bogus;
 using Inflector;
@@ -31,6 +30,7 @@ ISpecificationWriter writer = parseResult.GetValue(formatOption) switch {
 		new SerilogLoggerFactory(
 				new LoggerConfiguration()
 					.WriteTo.Console(outputTemplate: "{Message:lj}{NewLine}{Exception}",
+						formatProvider: CultureInfo.InvariantCulture,
 						theme: AnsiConsoleTheme.Literate)
 					.CreateLogger())
 			.CreateLogger<Program>()),
@@ -71,14 +71,14 @@ return 0;
 static IEnumerable<Type> GetSpecificationGroupTypes<T>() =>
 	from containerType in typeof(T).Assembly.GetTypes()
 	where containerType.DeclaringType is null &&
-	      (containerType.Namespace == typeof(GeneralLedgerSpecifications).Namespace ||
-	       containerType.Namespace == typeof(BalanceSheetHttpSpecifications).Namespace)
+		  (containerType.Namespace == typeof(GeneralLedgerSpecifications).Namespace ||
+		   containerType.Namespace == typeof(BalanceSheetHttpSpecifications).Namespace)
 	orderby containerType.Name
 	select containerType;
 
 static IEnumerable<Type> GetSpecificationTypes(Type containerType) =>
 	from type in containerType.GetNestedTypes()
 	where type.IsAssignableTo(typeof(EventSpecification)) ||
-	      type.IsAssignableTo(typeof(ExceptionSpecification))
+		  type.IsAssignableTo(typeof(ExceptionSpecification))
 	orderby type.Name
 	select type;

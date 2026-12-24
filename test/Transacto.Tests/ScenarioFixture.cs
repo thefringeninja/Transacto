@@ -1,5 +1,3 @@
-using AutoFixture;
-
 namespace Transacto;
 
 partial class ScenarioFixture {
@@ -11,7 +9,7 @@ partial class ScenarioFixture {
 		this.CustomizeAccountName();
 
 		this.CustomizeAccountNumber();
-		
+
 		this.CustomizeAccountNumberWidth();
 
 		this.CustomizeAccount();
@@ -23,7 +21,7 @@ partial class ScenarioFixture {
 		this.CustomizeCredit();
 
 		this.CustomizeDebit();
-		
+
 		this.CustomizeCashFlowCategory();
 
 		this.CustomizeChartOfAccountsSettings();

@@ -13,17 +13,17 @@ namespace Microsoft.AspNetCore.Builder;
 
 static partial class ApplicationBuilderExtensions {
 	public static IEndpointRouteBuilder UseBalanceSheet(this IEndpointRouteBuilder builder) {
-		var cachePolicy = CachePolicies.Thru(builder.ServiceProvider.GetRequiredService<GetCurrentPeriodAsync>()); 
+		var cachePolicy = CachePolicies.Thru(builder.ServiceProvider.GetRequiredService<GetCurrentPeriodAsync>());
 		builder.MapGet("", async (
 			[FromQuery] ParseableLocalDate?[] thru,
 			[FromServices] GetBalanceSheetReportsAsync getBalanceSheetReportsAsync,
 			[FromServices] BalanceSheetReportsRepresentation representation,
 			CancellationToken ct) => {
-			var resource =
-				await getBalanceSheetReportsAsync([..Array.ConvertAll(thru, t => t ?? LocalDate.MaxIsoValue)], ct);
+				var resource =
+					await getBalanceSheetReportsAsync([.. Array.ConvertAll(thru, t => t ?? LocalDate.MaxIsoValue)], ct);
 
-			return Results.Hal(resource, Checkpoint.None, representation);
-		}).CacheControl(cachePolicy);
+				return Results.Hal(resource, Checkpoint.None, representation);
+			}).CacheControl(cachePolicy);
 		return builder;
 	}
 }

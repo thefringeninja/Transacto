@@ -27,8 +27,8 @@ public readonly struct Money(decimal value) : IEquatable<Money>,
 	public override string ToString() => ToString("f");
 
 	[Pure]
-	public string ToString([StringSyntax("NumericFormat")] string? format) => _value.ToString(format);
-	
+	public string ToString([StringSyntax("NumericFormat")] string? format) => _value.ToString(format, CultureInfo.InvariantCulture);
+
 	[Pure] public Money Round(int decimals) => new(Math.Round(_value, decimals, MidpointRounding.ToPositiveInfinity));
 
 	public static bool operator ==(Money left, Money right) => left.Equals(right);

@@ -36,17 +36,17 @@ public partial class NpgsqlProjectionHost(
 	public Task Delete(string name) {
 		throw new NotImplementedException();
 	}
-	
+
 	public event Action<object, EventArgs>? CaughtUp;
 
 	protected override async Task ExecuteAsync(CancellationToken stoppingToken) {
 		using (var sps = logger.BeginScope(_loggingScope)) {
 			if (_projections.Length == 0) {
-				logger.LogInformation("No projections registered.");
+				LogNoProjectionsRegistered(logger);
 				return;
 			}
 
-			logger.LogInformation("{count} projections registered.", _projections.Length);
+			LogProjectionsRegistered(logger, _projections.Length);
 		}
 
 		await CreateSchema(stoppingToken);
@@ -97,96 +97,96 @@ public partial class NpgsqlProjectionHost(
 			using var sps = logger.BeginScope(_loggingScope);
 
 			switch (message) {
-				case SubscriptionControlMessage.SubscriptionMessage (var streamMessage): {
-					switch (streamMessage) {
-						case StreamMessage.CaughtUp: {
-							stopwatch.Stop();
-							LogCaughtUp(logger, stopwatch.Elapsed);
+				case SubscriptionControlMessage.SubscriptionMessage(var streamMessage): {
+						switch (streamMessage) {
+							case StreamMessage.CaughtUp: {
+									stopwatch.Stop();
+									LogCaughtUp(logger, stopwatch.Elapsed);
 
-							_state.UpdateAll(value => value with { Status = ProjectionStatus.Live });
+									_state.UpdateAll(value => value with { Status = ProjectionStatus.Live });
 
-							CaughtUp?.Invoke(this, EventArgs.Empty);
+									CaughtUp?.Invoke(this, EventArgs.Empty);
+									continue;
+								}
+							case StreamMessage.FellBehind: {
+									await FellBehind(ct);
+
+									continue;
+								}
+						}
+
+						if (streamMessage is not StreamMessage.Event(var resolvedEvent)) {
 							continue;
 						}
-						case StreamMessage.FellBehind: {
-							await FellBehind(ct);
 
+						_state.UpdateAll((value, position) => value
+							.End(FromAll.After(position))
+							.Checkpoint(FromAll.After(position)), resolvedEvent.Event.Position);
+
+						using var ers = logger.BeginScope(Scopes.EventRecord.From(resolvedEvent.Event));
+
+						if (!plugin.ConsumedMessageTypes.ContainsKey(resolvedEvent.Event.EventType) &&
+							!messageTypeMap.TryMap(resolvedEvent.Event.EventType, out _)) {
+							LogDidNotUnderstandMessageType(logger);
 							continue;
 						}
-					}
 
-					if (streamMessage is not StreamMessage.Event(var resolvedEvent)) {
+						batch.Add(resolvedEvent);
+
+						LogAddedToBatch(logger);
+
 						continue;
 					}
-
-					_state.UpdateAll((value, position) => value
-						.End(FromAll.After(position))
-						.Checkpoint(FromAll.After(position)), resolvedEvent.Event.Position);
-
-					using var ers = logger.BeginScope(Scopes.EventRecord.From(resolvedEvent.Event));
-
-					if (!plugin.ConsumedMessageTypes.ContainsKey(resolvedEvent.Event.EventType) &&
-					    !messageTypeMap.TryMap(resolvedEvent.Event.EventType, out _)) {
-						LogDidNotUnderstandMessageType(logger);
-						continue;
-					}
-
-					batch.Add(resolvedEvent);
-
-					LogAddedToBatch(logger);
-
-					continue;
-				}
 				case SubscriptionControlMessage.Flush: {
-					var batchCount = batch.Count;	
-	
-					if (batchCount == 0) {
-						continue;
-					}
+						var batchCount = batch.Count;
 
-					LogFlushingBatch(logger, batchCount);
-
-					stopwatch.Restart();
-
-					var messages = batch.Select(re => JsonSerializer.Deserialize(re.Event.Data.Span,
-							plugin.ConsumedMessageTypes.TryGetValue(re.Event.EventType, out var consumed)
-								? consumed
-								: messageTypeMap.Map(re.Event.EventType),
-							TransactoSerializerOptions.Messages) ?? throw new InvalidOperationException())
-						.ToArray();
-
-					var resolvedEvent = batch[0];
-					var position = batch[^1].Event.Position;
-
-					await using var connection = await dataSource.OpenConnectionAsync(ct);
-					await using var transaction = await connection.BeginTransactionAsync(ct);
-					var executor = new ConnectedTransactionalSqlCommandExecutor(transaction);
-
-					var fromAll = FromAll.After(resolvedEvent.Event.Position);
-					foreach (var projector in projectors) {
-						if (projector.Checkpoint > fromAll) {
+						if (batchCount == 0) {
 							continue;
 						}
 
-						var sqlProjector = new AsyncSqlProjector(projector.Resolver, executor);
-						await sqlProjector.ProjectAsync(messages, ct);
-						await projector.Projection.WriteCheckpoint(transaction, position, ct);
+						LogFlushingBatch(logger, batchCount);
+
+						stopwatch.Restart();
+
+						var messages = batch.Select(re => JsonSerializer.Deserialize(re.Event.Data.Span,
+								plugin.ConsumedMessageTypes.TryGetValue(re.Event.EventType, out var consumed)
+									? consumed
+									: messageTypeMap.Map(re.Event.EventType),
+								TransactoSerializerOptions.Messages) ?? throw new InvalidOperationException())
+							.ToArray();
+
+						var resolvedEvent = batch[0];
+						var position = batch[^1].Event.Position;
+
+						await using var connection = await dataSource.OpenConnectionAsync(ct);
+						await using var transaction = await connection.BeginTransactionAsync(ct);
+						var executor = new ConnectedTransactionalSqlCommandExecutor(transaction);
+
+						var fromAll = FromAll.After(resolvedEvent.Event.Position);
+						foreach (var projector in projectors) {
+							if (projector.Checkpoint > fromAll) {
+								continue;
+							}
+
+							var sqlProjector = new AsyncSqlProjector(projector.Resolver, executor);
+							await sqlProjector.ProjectAsync(messages, ct);
+							await projector.Projection.WriteCheckpoint(transaction, position, ct);
+						}
+
+						await transaction.CommitAsync(ct);
+						batch.Clear();
+
+						stopwatch.Stop();
+						LogFlushedBatch(logger, position, batchCount, stopwatch.Elapsed);
+
+						continue;
 					}
-
-					await transaction.CommitAsync(ct);
-					batch.Clear();
-
-					stopwatch.Stop();
-					LogFlushedBatch(logger, position, batchCount, stopwatch.Elapsed);
-
-					continue;
-				}
 			}
 		}
 	}
 
 	private async Task FellBehind(CancellationToken ct) {
-		var last = await eventStore.ReadAllAsync(Direction.Backwards, Position.End, 1)
+		var last = await eventStore.ReadAllAsync(Direction.Backwards, Position.End, 1, cancellationToken: ct)
 			.Select(re => re.Event.Position)
 			.FirstOrDefaultAsync(ct);
 
@@ -228,7 +228,7 @@ public partial class NpgsqlProjectionHost(
 		await transaction.CommitAsync(ct);
 	}
 
-	private record Projector(NpgsqlProjection Projection, FromAll Checkpoint) {
+	private sealed record Projector(NpgsqlProjection Projection, FromAll Checkpoint) {
 		public SqlProjectionHandlerResolver Resolver { get; } = Resolve.WhenEqualToHandlerMessageType(Projection);
 	}
 
@@ -262,6 +262,12 @@ public partial class NpgsqlProjectionHost(
 		"NpgSqlProjection flushed batch at checkpoint {checkpoint} with {count} messages in {elapsed}.")]
 	static partial void LogFlushedBatch(ILogger<NpgsqlProjectionHost> logger, Position checkpoint, int count,
 		TimeSpan elapsed);
+
+	[LoggerMessage(LogLevel.Information, "No projections registered.")]
+	static partial void LogNoProjectionsRegistered(ILogger<NpgsqlProjectionHost> logger);
+
+	[LoggerMessage(LogLevel.Information, "{count} projections registered.")]
+	static partial void LogProjectionsRegistered(ILogger<NpgsqlProjectionHost> logger, int count);
 
 	[LoggerMessage(LogLevel.Information, "NpgSqlProjection schema created {projection}")]
 	static partial void LogSchemaCreated(ILogger<NpgsqlProjectionHost> logger, string projection);

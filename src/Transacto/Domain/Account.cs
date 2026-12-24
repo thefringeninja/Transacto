@@ -20,7 +20,7 @@ public abstract record Account {
 				nameof(accountNumber));
 		}
 
-		var accountType = int.Parse([accountNumberString[0]]);
+		var accountType = int.Parse([accountNumberString[0]], CultureInfo.InvariantCulture);
 
 		var accountNumberWidth = settings?.AccountNumberWidth ?? new AccountNumberWidth(accountNumberString.Length);
 
@@ -36,7 +36,7 @@ public abstract record Account {
 			(6, false) => new OperatingExpenseAccount(accountName, accountNumber, accountNumberWidth, cashFlowCategory),
 			(7, false) => new OtherIncomeAccount(accountName, accountNumber, accountNumberWidth, cashFlowCategory),
 			(8, false) => new OtherExpenseAccount(accountName, accountNumber, accountNumberWidth, cashFlowCategory),
-			(> 0 and < 9, true) => throw new AccountCannotBeCashAccountException(accountNumber),
+			( > 0 and < 9, true) => throw new AccountCannotBeCashAccountException(accountNumber),
 			_ => throw new ArgumentOutOfRangeException(nameof(accountNumber))
 		};
 	}

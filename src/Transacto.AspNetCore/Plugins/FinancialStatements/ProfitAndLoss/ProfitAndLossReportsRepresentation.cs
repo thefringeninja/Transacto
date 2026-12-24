@@ -4,7 +4,7 @@ using Transacto.Framework.Http.Html;
 
 namespace Transacto.Plugins.FinancialStatements.ProfitAndLoss;
 
-internal class ProfitAndLossReportsRepresentation(SiteRoot siteRoot, GetFormatter getFormatter)
+internal sealed class ProfitAndLossReportsRepresentation(SiteRoot siteRoot, GetFormatter getFormatter)
 	: Hal<ProfitAndLossReports>, IHalState<ProfitAndLossReports>, IHalLinks<ProfitAndLossReports> {
 	private readonly Formatter _formatter = getFormatter();
 	public object StateFor(ProfitAndLossReports resource) => resource;

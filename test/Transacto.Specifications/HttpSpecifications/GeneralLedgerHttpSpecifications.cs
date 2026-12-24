@@ -39,7 +39,7 @@ public class GeneralLedgerHttpSpecifications : HttpSpecifications {
 									identifier.ToGuid(), openedOn))
 						]), new SearchResultsRepresentation(SiteRoot))));
 
-	private class BusinessTransaction : IBusinessTransaction {
+	private sealed class BusinessTransaction : IBusinessTransaction {
 		public GeneralLedgerEntrySequenceNumber? SequenceNumber { get; set; }
 		public static GeneralLedgerEntryNumberPrefix Prefix { get; } = new("b");
 

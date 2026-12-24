@@ -63,7 +63,7 @@ public class BalanceSheetHttpSpecifications : HttpSpecifications {
 					]),
 					new BalanceSheetReportsRepresentation(SiteRoot, GetSettings))));
 
-	private class Invoice(Money subtotal, Money shipping, Money tax, Money inventory)
+	private sealed class Invoice(Money subtotal, Money shipping, Money tax, Money inventory)
 		: IBusinessTransaction {
 		public GeneralLedgerEntrySequenceNumber? SequenceNumber { get; set; }
 		public static GeneralLedgerEntryNumberPrefix Prefix { get; } = new("invoice");

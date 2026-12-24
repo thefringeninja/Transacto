@@ -26,6 +26,6 @@ public class GeneralLedgerEntrySequenceNumberTests : ValueObjectTests<GeneralLed
 	public void ToStringReturnsExpectedResult(int value) {
 		var sut = new GeneralLedgerEntrySequenceNumber(value);
 
-		Assert.Equal(value.ToString(), sut.ToString());
+		Assert.Equal(value.ToString(CultureInfo.InvariantCulture), sut.ToString());
 	}
 }

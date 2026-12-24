@@ -2,11 +2,10 @@ using System.Reflection;
 using Fixie;
 using Serilog.Events;
 using SerilogTimings;
-using Transacto.Testing;
 
 namespace Transacto;
 
-partial class TestProject : ITestProject {
+sealed partial class TestProject : ITestProject {
 	private static readonly string[] LifecycleMethods = ["InitializeAsync", "DisposeAsync", "Dispose"];
 	private static readonly IEnumerable<object[]> NoParameters = [[]];
 
@@ -14,7 +13,7 @@ partial class TestProject : ITestProject {
 		configuration.Conventions.Add(new TestDiscovery(), new Execution(environment));
 	}
 
-	private partial class TestDiscovery(
+	private sealed partial class TestDiscovery(
 		Func<IEnumerable<Type>, IEnumerable<Type>> getTestClasses,
 		Func<IEnumerable<MethodInfo>, IEnumerable<MethodInfo>> getTestMethods) : IDiscovery {
 		public IEnumerable<Type> TestClasses(IEnumerable<Type> concreteClasses) => getTestClasses(concreteClasses);
@@ -24,18 +23,18 @@ partial class TestProject : ITestProject {
 	}
 
 #pragma warning disable CS9113 // Parameter is unread.
-	private partial class Execution(TestEnvironment environment) : IExecution {
-		private IEnumerable<Task> AllTests(TestSuite testSuite)  => 
+	private sealed partial class Execution(TestEnvironment environment) : IExecution {
+		private IEnumerable<Task> AllTests(TestSuite testSuite) =>
 			from testClass in testSuite.TestClasses
 			from test in testClass.Tests
 			from result in RunTest(testClass, test)
 			select result;
-		
+
 		private IEnumerable<Task> RunTest(TestClass testClass, Test test) =>
 			from parameters in UsingInputAttributes(test)
 			let instance = testClass.Construct(GetConstructorParameters(testClass))
 			select RunSingleTest(testClass, test, instance, parameters);
-		
+
 		private object?[] GetConstructorParameters(TestClass testClass) {
 			var fixtureTypes = testClass.Type.GetInterfaces()
 				.Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IClassFixture<>))
@@ -43,16 +42,16 @@ partial class TestProject : ITestProject {
 
 			return Array.ConvertAll(testClass.Type.GetConstructors().Single()
 				.GetParameters(), parameter => {
-				if (fixtureTypes.Contains(parameter.ParameterType)) {
-					return Activator.CreateInstance(parameter.ParameterType);
-				}
+					if (fixtureTypes.Contains(parameter.ParameterType)) {
+						return Activator.CreateInstance(parameter.ParameterType);
+					}
 
-				if (parameter.ParameterType == typeof(TextWriter)) {
-					return environment.Console;
-				}
+					if (parameter.ParameterType == typeof(TextWriter)) {
+						return environment.Console;
+					}
 
-				return null;
-			});
+					return null;
+				});
 		}
 
 	}

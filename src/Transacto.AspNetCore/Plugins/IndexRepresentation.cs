@@ -3,7 +3,7 @@ using Transacto.Framework.Http.Html;
 
 namespace Transacto.Plugins;
 
-internal class IndexRepresentation(SiteRoot siteRoot) : Hal<Index>, IHalLinks<Index> {
+internal sealed class IndexRepresentation(SiteRoot siteRoot) : Hal<Index>, IHalLinks<Index> {
 	public IEnumerable<Link> LinksFor(Index resource) {
 		yield return new Link("self", siteRoot.Uri.AbsolutePath, title: "Home");
 		yield return new Link("index", siteRoot.Uri.AbsolutePath, title: "Home");

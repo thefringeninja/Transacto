@@ -65,7 +65,7 @@ internal static class BusinessTransactionJsonContextSource {
 
 	private static bool ImplementsBusinessTransaction(INamedTypeSymbol symbol) =>
 		symbol.AllInterfaces.Any(i => i.Name == InterfaceName &&
-		                              i.ContainingNamespace.ToDisplayString() == InterfaceNamespace);
+									  i.ContainingNamespace.ToDisplayString() == InterfaceNamespace);
 
 	// The generated context lives at namespace scope, so the type and every type containing it must be
 	// visible from there.
@@ -76,7 +76,7 @@ internal static class BusinessTransactionJsonContextSource {
 			}
 
 			if (current.DeclaredAccessibility is not (Accessibility.Public or Accessibility.Internal
-				    or Accessibility.ProtectedOrInternal)) {
+					or Accessibility.ProtectedOrInternal)) {
 				return false;
 			}
 		}

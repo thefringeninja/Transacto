@@ -21,7 +21,7 @@ public partial class InMemoryProjectionHost(
 	private readonly Projector<InMemoryProjectionDatabase> _projector = new(
 		EnvelopeResolve.WhenAssignableToHandlerMessageType(projections.SelectMany(_ => _).ToArray()));
 
-	private readonly InMemoryProjectionCollection _projections = [..projections];
+	private readonly InMemoryProjectionCollection _projections = [.. projections];
 
 	private readonly ConcurrentDictionary<string, ProjectionState> _state = [];
 	private KurrentDBClient.StreamSubscriptionResult? _currentSubscription;
@@ -61,7 +61,7 @@ public partial class InMemoryProjectionHost(
 	private async Task SubscribeInternal(CancellationToken ct) {
 		target.Clear();
 
-		var scope = new Scopes.Plugins(pluginDescriptor.Name); 
+		var scope = new Scopes.Plugins(pluginDescriptor.Name);
 
 		foreach (var projectionHandler in _projections) {
 			var key = $"{projectionHandler.Name}-Projection";
@@ -100,25 +100,29 @@ public partial class InMemoryProjectionHost(
 				continue;
 			}
 
-			_state.UpdateAll((value, position) => value
-				.End(FromAll.After(position))
-				.Checkpoint(FromAll.After(position)), resolvedEvent.Event.Position);
+			// Last is about what exists, so it moves as soon as we see the event. Current is about what the read
+			// model reflects, so it only moves once the event has been projected: waiters read the read model as soon
+			// as Current reaches their checkpoint.
+			_state.UpdateAll((value, position) => value.End(FromAll.After(position)), resolvedEvent.Event.Position);
 
 			using var ers = logger.BeginScope(Scopes.EventRecord.From(resolvedEvent.Event));
 
-			if (!messageTypeMapper.TryMap(resolvedEvent.Event.EventType, out var type)) {
+			if (messageTypeMapper.TryMap(resolvedEvent.Event.EventType, out var type)) {
+				var e = JsonSerializer.Deserialize(resolvedEvent.Event.Data.Span, type,
+					TransactoSerializerOptions.Messages)!;
+
+				await _projector.ProjectAsync(target, new Envelope(e, resolvedEvent.OriginalEvent.Position), ct);
+			} else {
 				LogDidNotUnderstandMessageType(logger, resolvedEvent.Event.EventType);
-				continue;
 			}
 
-			var e = JsonSerializer.Deserialize(resolvedEvent.Event.Data.Span, type, TransactoSerializerOptions.Messages)!;
-
-			await _projector.ProjectAsync(target, new Envelope(e, resolvedEvent.OriginalEvent.Position), ct);
+			_state.UpdateAll((value, position) => value.Checkpoint(FromAll.After(position)),
+				resolvedEvent.Event.Position);
 		}
 	}
 
 	private async Task FellBehind(CancellationToken ct) {
-		var last = await eventStore.ReadAllAsync(Direction.Backwards, Position.End, 1)
+		var last = await eventStore.ReadAllAsync(Direction.Backwards, Position.End, 1, cancellationToken: ct)
 			.Select(re => re.Event.Position)
 			.FirstOrDefaultAsync(ct);
 
@@ -127,7 +131,7 @@ public partial class InMemoryProjectionHost(
 				value.End(FromAll.After(position)) with { Status = ProjectionStatus.CatchingUp },
 			last);
 	}
-	
+
 	[LoggerMessage(LogLevel.Information, "InMemoryProjectionHost encountered an issue. Will retry after {delay}")]
 	static partial void LogRetryAfterDelay(ILogger<InMemoryProjectionHost> logger, Exception ex, TimeSpan delay);
 
@@ -143,7 +147,7 @@ public partial class InMemoryProjectionHost(
 	[LoggerMessage(LogLevel.Debug, "InMemoryProjection did not understand type {type}.")]
 	static partial void LogDidNotUnderstandMessageType(ILogger<InMemoryProjectionHost> logger, string type);
 
-	private class InMemoryProjectionCollection : KeyedCollection<string, InMemoryProjection> {
+	private sealed class InMemoryProjectionCollection : KeyedCollection<string, InMemoryProjection> {
 		protected override string GetKeyForItem(InMemoryProjection item) => item.Name;
 	}
 }

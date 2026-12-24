@@ -27,9 +27,9 @@ public abstract class StreamStoreProjection : Projection<IStreamStore> {
 		var metadata = JsonSerializer.Deserialize<Dictionary<string, string>>(page.Messages[0].JsonMetadata)!;
 
 		return metadata.TryGetValue("commit", out var commitValue) &&
-		       ulong.TryParse(commitValue, out var commit) &&
-		       metadata.TryGetValue("prepare", out var prepareValue) &&
-		       ulong.TryParse(prepareValue, out var prepare)
+			   ulong.TryParse(commitValue, out var commit) &&
+			   metadata.TryGetValue("prepare", out var prepareValue) &&
+			   ulong.TryParse(prepareValue, out var prepare)
 			? FromAll.After(new Position(commit, prepare))
 			: FromAll.Start;
 	}

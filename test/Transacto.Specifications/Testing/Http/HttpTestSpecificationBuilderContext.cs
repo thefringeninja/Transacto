@@ -1,6 +1,6 @@
 namespace Transacto.Testing.Http;
 
-internal class HttpTestSpecificationBuilderContext {
+internal sealed class HttpTestSpecificationBuilderContext {
 	private readonly HttpMessage[] _messages;
 
 	public HttpTestSpecificationBuilderContext() {

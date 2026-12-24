@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Transacto.Domain;
 using Transacto.Framework.CommandHandling;
@@ -17,7 +16,7 @@ public static partial class ServiceCollectionExtensions {
 			services.AddKeyedSingleton<IGeneralLedgerEntrySequenceNumberGenerator>(typeof(T),
 				static (provider, _) => {
 					var factory = provider.GetRequiredService<Func<Type, IGeneralLedgerEntrySequenceNumberGenerator>>();
-					
+
 					return factory(typeof(T));
 				});
 			return services;

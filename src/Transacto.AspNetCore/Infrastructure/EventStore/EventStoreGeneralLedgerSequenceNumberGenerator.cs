@@ -10,7 +10,7 @@ using Transacto.Messages;
 
 namespace Transacto.Infrastructure.EventStore;
 
-public class EventStoreSequenceNumberGenerator : IGeneralLedgerEntrySequenceNumberGenerator, IDisposable,
+public partial class EventStoreSequenceNumberGenerator : IGeneralLedgerEntrySequenceNumberGenerator, IDisposable,
 	IAsyncDisposable {
 	private static readonly Guid s_namespace = Guid.Parse("51aadc0e-1045-4aab-9845-4cfbce83e7b3");
 
@@ -49,29 +49,29 @@ public class EventStoreSequenceNumberGenerator : IGeneralLedgerEntrySequenceNumb
 		await foreach (var message in _channel.Reader.ReadAllAsync(_cts.Token)) {
 			switch (message) {
 				case ValueTuple<int, EventData>(var year, var eventData): {
-					if (!_batches.TryGetValue(year, out var batch)) {
-						batch = _batches[year] = new List<EventData>(32);
-					}
+						if (!_batches.TryGetValue(year, out var batch)) {
+							batch = _batches[year] = new List<EventData>(32);
+						}
 
-					batch.Add(eventData);
+						batch.Add(eventData);
 
-					if (batch.Count < 32) {
-						break;
-					}
-
-					await FlushBatch(year, batch);
-
-					break;
-				}
-				case long: {
-					foreach (var year in _batches.Keys) {
-						var batch = _batches[year];
+						if (batch.Count < 32) {
+							break;
+						}
 
 						await FlushBatch(year, batch);
-					}
 
-					break;
-				}
+						break;
+					}
+				case long: {
+						foreach (var year in _batches.Keys) {
+							var batch = _batches[year];
+
+							await FlushBatch(year, batch);
+						}
+
+						break;
+					}
 			}
 
 			_activity.Set();
@@ -103,9 +103,7 @@ public class EventStoreSequenceNumberGenerator : IGeneralLedgerEntrySequenceNumb
 
 	private async Task FlushBatch(int year, List<EventData> batch) {
 		if (batch.Count == 0) {
-			if (_logger.IsEnabled(LogLevel.Debug)) {
-				_logger.LogDebug("Flushing batch for year {year} empty", year);
-			}
+			LogFlushingEmptyBatch(_logger, year);
 
 			return;
 		}
@@ -123,7 +121,7 @@ public class EventStoreSequenceNumberGenerator : IGeneralLedgerEntrySequenceNumb
 				state.LastRevision = Advance(state.LastRevision, events.Count);
 			} catch (WrongExpectedVersionException) {
 				// The stream moved underneath us (for example, a batch was partly written before a restart).
-				_logger.LogWarning("Batch for year {year} conflicted with the stream; resyncing", year);
+				LogBatchConflicted(_logger, year);
 
 				await ResyncAsync(year, state);
 				await AppendOneByOneAsync(year, state, events);
@@ -131,11 +129,9 @@ public class EventStoreSequenceNumberGenerator : IGeneralLedgerEntrySequenceNumb
 
 			batch.Clear();
 
-			if (_logger.IsEnabled(LogLevel.Debug)) {
-				_logger.LogDebug("Flushed batch for year {year} with count {count} ", year, events.Count);
-			}
+			LogFlushedBatch(_logger, year, events.Count);
 		} catch (Exception ex) {
-			_logger.LogError(ex, "Flushing batch for year {year} with count {count} failed", year, batch.Count);
+			LogFlushingBatchFailed(_logger, ex, year, batch.Count);
 		}
 	}
 
@@ -148,8 +144,7 @@ public class EventStoreSequenceNumberGenerator : IGeneralLedgerEntrySequenceNumb
 				state.LastRevision = Advance(state.LastRevision, 1);
 			} catch (WrongExpectedVersionException) {
 				// This allocation is already in the stream (a redelivery), so skip it and resync.
-				_logger.LogWarning("Allocation {eventId} for year {year} is already in the stream; skipping", eventData.EventId,
-					year);
+				LogAllocationAlreadyInStream(_logger, eventData.EventId, year);
 
 				await ResyncAsync(year, state);
 			}
@@ -253,14 +248,35 @@ public class EventStoreSequenceNumberGenerator : IGeneralLedgerEntrySequenceNumb
 	public void Dispose() {
 		_cts.Cancel();
 		_cts.Dispose();
+		GC.SuppressFinalize(this);
 	}
 
 	public async ValueTask DisposeAsync() {
 		await _cts.CancelAsync();
 		await _subscription.ContinueWith(task => {
-			if (!task.IsFaulted) return;
-			_logger.LogError(task.Exception!.Flatten(), "Woops");
+			if (!task.IsFaulted)
+				return;
+			LogSubscriptionFaulted(_logger, task.Exception!.Flatten());
 		});
 		_cts.Dispose();
+		GC.SuppressFinalize(this);
 	}
+
+	[LoggerMessage(LogLevel.Debug, "Flushing batch for year {year} empty")]
+	static partial void LogFlushingEmptyBatch(ILogger logger, int year);
+
+	[LoggerMessage(LogLevel.Warning, "Batch for year {year} conflicted with the stream; resyncing")]
+	static partial void LogBatchConflicted(ILogger logger, int year);
+
+	[LoggerMessage(LogLevel.Debug, "Flushed batch for year {year} with count {count} ")]
+	static partial void LogFlushedBatch(ILogger logger, int year, int count);
+
+	[LoggerMessage(LogLevel.Error, "Flushing batch for year {year} with count {count} failed")]
+	static partial void LogFlushingBatchFailed(ILogger logger, Exception ex, int year, int count);
+
+	[LoggerMessage(LogLevel.Warning, "Allocation {eventId} for year {year} is already in the stream; skipping")]
+	static partial void LogAllocationAlreadyInStream(ILogger logger, Uuid eventId, int year);
+
+	[LoggerMessage(LogLevel.Error, "Woops")]
+	static partial void LogSubscriptionFaulted(ILogger logger, Exception ex);
 }

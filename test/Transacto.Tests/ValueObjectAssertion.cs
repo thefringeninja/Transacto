@@ -15,48 +15,48 @@ public class ValueObjectAssertion<T>(ISpecimenBuilder builder) : CompositeIdioma
 		}
 	}
 
-	private class ValueObjectEqualityAssertion(ISpecimenBuilder builder) : CompositeIdiomaticAssertion(
+	private sealed class ValueObjectEqualityAssertion(ISpecimenBuilder builder) : CompositeIdiomaticAssertion(
 		new EqualsNewObjectAssertion(builder),
 		new EqualsSelfAssertion(builder),
 		new EqualsSuccessiveAssertion(builder),
 		new GetHashCodeSuccessiveAssertion(builder),
 		new EqualityOperatorsAssertion(builder)) {
-		private class EqualityOperatorsAssertion(ISpecimenBuilder builder) : CompositeIdiomaticAssertion(
+		private sealed class EqualityOperatorsAssertion(ISpecimenBuilder builder) : CompositeIdiomaticAssertion(
 			new EqualityOperatorAssertion(builder),
 			new InequalityOperatorAssertion(builder)) {
-			private class EqualityOperatorAssertion(ISpecimenBuilder builder)
+			private sealed class EqualityOperatorAssertion(ISpecimenBuilder builder)
 				: OperatorAssertion(builder, "op_Equality") {
 				protected override bool Expected(T left, T right) => EqualityComparer<T>.Default.Equals(left, right);
 			}
 
-			private class InequalityOperatorAssertion(ISpecimenBuilder builder)
+			private sealed class InequalityOperatorAssertion(ISpecimenBuilder builder)
 				: OperatorAssertion(builder, "op_Inequality") {
 				protected override bool Expected(T left, T right) => !EqualityComparer<T>.Default.Equals(left, right);
 			}
 		}
 	}
 
-	private class ValueObjectComparisonAssertion(ISpecimenBuilder builder) : CompositeIdiomaticAssertion(
+	private sealed class ValueObjectComparisonAssertion(ISpecimenBuilder builder) : CompositeIdiomaticAssertion(
 		new LessThanOperatorAssertion(builder),
 		new GreaterThanOperatorAssertion(builder),
 		new LessThanOrEqualOperatorAssertion(builder),
 		new GreaterThanOrEqualOperatorAssertion(builder)) {
-		private class LessThanOperatorAssertion(ISpecimenBuilder builder)
+		private sealed class LessThanOperatorAssertion(ISpecimenBuilder builder)
 			: OperatorAssertion(builder, "op_LessThan") {
 			protected override bool Expected(T left, T right) => Comparer<T>.Default.Compare(left, right) < 0;
 		}
 
-		private class GreaterThanOperatorAssertion(ISpecimenBuilder builder)
+		private sealed class GreaterThanOperatorAssertion(ISpecimenBuilder builder)
 			: OperatorAssertion(builder, "op_GreaterThan") {
 			protected override bool Expected(T left, T right) => Comparer<T>.Default.Compare(left, right) > 0;
 		}
 
-		private class LessThanOrEqualOperatorAssertion(ISpecimenBuilder builder)
+		private sealed class LessThanOrEqualOperatorAssertion(ISpecimenBuilder builder)
 			: OperatorAssertion(builder, "op_LessThanOrEqual") {
 			protected override bool Expected(T left, T right) => Comparer<T>.Default.Compare(left, right) <= 0;
 		}
 
-		private class GreaterThanOrEqualOperatorAssertion(ISpecimenBuilder builder)
+		private sealed class GreaterThanOrEqualOperatorAssertion(ISpecimenBuilder builder)
 			: OperatorAssertion(builder, "op_GreaterThanOrEqual") {
 			protected override bool Expected(T left, T right) => Comparer<T>.Default.Compare(left, right) >= 0;
 		}

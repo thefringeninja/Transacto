@@ -136,7 +136,7 @@ static partial class ApplicationBuilderExtensions {
 			}));
 	}
 
-	private class ProblemDetailsEndpointFilter : IEndpointFilter {
+	private sealed class ProblemDetailsEndpointFilter : IEndpointFilter {
 		public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context,
 			EndpointFilterDelegate next) {
 			object? result;
@@ -170,7 +170,7 @@ static partial class ApplicationBuilderExtensions {
 
 				// Check if it's from query (has [FromQuery] or not in route)
 				if (fromQueryAttr is not null ||
-				    !httpContext.Request.RouteValues.TryGetValue(bindingName, out var value)) {
+					!httpContext.Request.RouteValues.TryGetValue(bindingName, out var value)) {
 					// Get query values (could be multiple)
 					var queryValues = httpContext.Request.Query[bindingName];
 					if (queryValues.Count > 0) {
@@ -185,7 +185,8 @@ static partial class ApplicationBuilderExtensions {
 				}
 
 				// If we found values, assume they failed to bind
-				if (values is not { Length: > 0 }) continue;
+				if (values is not { Length: > 0 })
+					continue;
 				errors[bindingName] = values.Length == 1
 					? [$"The value '{values[0]}' is not valid for {bindingName}."]
 					: [

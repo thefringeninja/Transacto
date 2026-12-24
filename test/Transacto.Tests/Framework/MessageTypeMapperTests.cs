@@ -55,7 +55,7 @@ public class MessageTypeMapperTests {
 		var sut = MessageTypeMapper.Create();
 
 		var messageTypes = typeof(AccountDefined).Assembly.GetTypes()
-			.Where(type => string.Equals(type.Namespace, typeof(AccountDefined).Namespace))
+			.Where(type => string.Equals(type.Namespace, typeof(AccountDefined).Namespace, StringComparison.Ordinal))
 			.Concat([typeof(JournalEntry)]);
 
 		Assert.Equal(messageTypes, sut.Types);

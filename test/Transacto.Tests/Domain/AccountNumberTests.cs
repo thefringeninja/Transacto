@@ -24,6 +24,6 @@ public class AccountNumberTests : ValueObjectTests<AccountNumber> {
 	public void ToStringReturnsExpectedResult(int value) {
 		var expected = Math.Max(1000, value % 8999);
 		var sut = new AccountNumber(expected);
-		Assert.Equal(expected.ToString(), sut.ToString());
+		Assert.Equal(expected.ToString(CultureInfo.InvariantCulture), sut.ToString());
 	}
 }

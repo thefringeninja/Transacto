@@ -2,12 +2,11 @@ using System.Collections.Concurrent;
 using System.Net.Http.Headers;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using System.Threading.Channels;
 
 namespace Transacto;
 
-internal class HalCrawler(HttpClient httpClient, string startUrl) {
+internal sealed class HalCrawler(HttpClient httpClient, string startUrl) {
 	private readonly HashSet<Uri> _processedUris = [];
 	private readonly Uri _baseUri = new UriBuilder {
 		Path = startUrl,
@@ -49,7 +48,7 @@ internal class HalCrawler(HttpClient httpClient, string startUrl) {
 							}
 
 							var jsonContent = await response.Content.ReadAsStringAsync(ct);
-							
+
 							ExtractAndQueueLinks(jsonContent, currentUrl);
 						} catch (HttpRequestException) {
 						} finally {
@@ -70,7 +69,8 @@ internal class HalCrawler(HttpClient httpClient, string startUrl) {
 		while (!_channel.Reader.Completion.IsCompleted || visited.Count > yieldedCount) {
 			// Scan for elements added to history but not yet returned to the stream consumer
 			foreach (var kvp in visited) {
-				if (ct.IsCancellationRequested) break;
+				if (ct.IsCancellationRequested)
+					break;
 
 				// Yield back control safely to async stream consumer
 				yield return kvp.Key;
@@ -104,12 +104,12 @@ internal class HalCrawler(HttpClient httpClient, string startUrl) {
 			switch (linkProperty.Value.ValueKind) {
 				// Links can be a single object or an array of objects
 				case JsonValueKind.Array: {
-					foreach (var linkObject in linkProperty.Value.EnumerateArray()) {
-						ProcessLinkObject(linkObject, currentUrl);
-					}
+						foreach (var linkObject in linkProperty.Value.EnumerateArray()) {
+							ProcessLinkObject(linkObject, currentUrl);
+						}
 
-					break;
-				}
+						break;
+					}
 				case JsonValueKind.Object:
 					ProcessLinkObject(linkProperty.Value, currentUrl);
 					break;
@@ -119,7 +119,7 @@ internal class HalCrawler(HttpClient httpClient, string startUrl) {
 
 	private void ProcessLinkObject(JsonElement linkObject, Uri currentUrl) {
 		if (!linkObject.TryGetProperty("href", out JsonElement hrefElement) ||
-		    hrefElement.ValueKind != JsonValueKind.String) {
+			hrefElement.ValueKind != JsonValueKind.String) {
 			return;
 		}
 
@@ -132,8 +132,9 @@ internal class HalCrawler(HttpClient httpClient, string startUrl) {
 		var uri = new Uri(_baseUri, href);
 
 		// Ensure it's within the same domain and hasn't been visited/queued
-		if (!uri.AbsoluteUri.StartsWith(_baseUri.AbsoluteUri) ||
-		    !_processedUris.Add(uri)) return;
+		if (!uri.AbsoluteUri.StartsWith(_baseUri.AbsoluteUri, StringComparison.Ordinal) ||
+			!_processedUris.Add(uri))
+			return;
 
 		_channel.Writer.TryWrite(uri);
 	}

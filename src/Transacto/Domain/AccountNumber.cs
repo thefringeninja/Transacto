@@ -24,7 +24,7 @@ public readonly struct AccountNumber : IEquatable<AccountNumber>, IComparable<Ac
 	public static bool operator >(AccountNumber left, AccountNumber right) => left.CompareTo(right) > 0;
 	public static bool operator >=(AccountNumber left, AccountNumber right) => left.CompareTo(right) >= 0;
 
-	public override string ToString() => Value.ToString();
+	public override string ToString() => Value.ToString(CultureInfo.InvariantCulture);
 	public int ToInt32() => Value;
 
 	private static int GetAccountType(int accountNumber) {

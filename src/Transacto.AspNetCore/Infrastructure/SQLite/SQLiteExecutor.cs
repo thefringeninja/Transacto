@@ -1,10 +1,10 @@
-using System.Data.SQLite;
+using Microsoft.Data.Sqlite;
 using Projac.Sql;
 using Projac.Sql.Executors;
 
 namespace Transacto.Infrastructure.SQLite;
 
-public class SQLiteExecutor(Func<SQLiteConnection> connectionFactory, int commandTimeout = 30)
+public class SQLiteExecutor(Func<SqliteConnection> connectionFactory, int commandTimeout = 30)
 	: ISqlNonQueryCommandExecutor {
 	public void ExecuteNonQuery(SqlNonQueryCommand command) {
 		ArgumentNullException.ThrowIfNull(command);

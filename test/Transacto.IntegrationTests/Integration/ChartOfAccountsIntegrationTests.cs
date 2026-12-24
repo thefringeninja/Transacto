@@ -23,7 +23,7 @@ public class ChartOfAccountsIntegrationTests(TextWriter textWriter) : Integratio
 			.Where(x => x.Name != "_links" && x.Name != "_embedded")
 			.Select(x => new {
 				accountName = x.Value.GetProperty("accountName").GetString()!,
-				accountNumber = int.Parse(x.Name)
+				accountNumber = int.Parse(x.Name, CultureInfo.InvariantCulture)
 			}).OrderBy(x => x.accountNumber);
 		var expected = ChartOfAccounts
 			.Select(x => new {
@@ -35,6 +35,18 @@ public class ChartOfAccountsIntegrationTests(TextWriter textWriter) : Integratio
 		Assert.Equal(expected, actual);
 
 		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+	}
+
+	public async Task renaming_an_undefined_account_returns_conflict() {
+		await SetupChartOfAccounts();
+
+		var ex = await Assert.ThrowsAsync<HttpRequestException>(() => HttpClient.SendCommand("/chart-of-accounts",
+			new RenameAccount {
+				AccountNumber = 1999,
+				NewAccountName = "Undefined Account"
+			}, TransactoHttpSerializerOptions.Commands));
+
+		Assert.Equal(HttpStatusCode.Conflict, ex.StatusCode);
 	}
 
 	private async Task<Checkpoint> SetupChartOfAccounts() {

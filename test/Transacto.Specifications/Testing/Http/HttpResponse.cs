@@ -54,7 +54,7 @@ public record HttpResponse(
 			return false;
 		}
 
-		if (!string.Equals(ReasonPhrase, other.ReasonPhrase)) {
+		if (!string.Equals(ReasonPhrase, other.ReasonPhrase, StringComparison.Ordinal)) {
 			return false;
 		}
 
@@ -64,14 +64,14 @@ public record HttpResponse(
 
 		if (IsText && other.IsText) {
 			return string.Equals(Encoding.UTF8.GetString(Body ?? []).TrimEnd(),
-				Encoding.UTF8.GetString(other.Body ?? []).TrimEnd());
+				Encoding.UTF8.GetString(other.Body ?? []).TrimEnd(), StringComparison.Ordinal);
 		}
 
 		return (Body ?? []).SequenceEqual(other.Body ?? []);
 	}
 
 	public bool IsJson { get; } = Headers is { ContentType: { } contentType } &&
-	                              (contentType.SubType == "json" || contentType.Suffix == "json");
+								  (contentType.SubType == "json" || contentType.Suffix == "json");
 
 	public bool IsText { get; } = Headers is { ContentType: { } contentType } && contentType.IsSubsetOf(s_text);
 

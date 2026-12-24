@@ -23,13 +23,13 @@ public class EventStoreRepository<TAggregateRoot>(
 		aggregate = TAggregateRoot.Factory();
 
 		await foreach (var message in eventStore.ReadStreamAsync(Direction.Forwards, identifier, StreamPosition.Start,
-			               cancellationToken: cancellationToken).Messages.WithCancellation(cancellationToken)) {
+						   cancellationToken: cancellationToken).Messages.WithCancellation(cancellationToken)) {
 			switch (message) {
 				case StreamMessage.NotFound:
 					return Option<TAggregateRoot>.None;
 				case StreamMessage.Unknown:
 					throw new InvalidOperationException();
-				case StreamMessage.Event (var e):
+				case StreamMessage.Event(var e):
 					aggregate.ReadFromHistory(JsonSerializer.Deserialize(e.OriginalEvent.Data.Span,
 						messageTypeMapper.Map(e.OriginalEvent.EventType),
 						_serializerOptions) ?? throw new InvalidOperationException());

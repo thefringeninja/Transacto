@@ -40,7 +40,7 @@ public class GeneralLedgerTests {
 			.Assert(_handler, _facts);
 
 	[AutoFixtureData]
-	public Task closing_the_period_before_the_period_has_started(LocalDate openedOn, 
+	public Task closing_the_period_before_the_period_has_started(LocalDate openedOn,
 		EquityAccount retainedEarnings,
 		AssetAccount accountsReceivable,
 		LiabilityAccount accountsPayable,

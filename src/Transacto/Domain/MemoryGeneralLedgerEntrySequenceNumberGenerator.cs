@@ -17,7 +17,7 @@ public class MemoryGeneralLedgerEntrySequenceNumberGenerator(int startingFrom = 
 			}
 		}
 	}
-	
+
 	public ValueTask<GeneralLedgerEntrySequenceNumber> NextAsync(
 		GeneralLedgerEntry generalLedgerEntry,
 		CancellationToken cancellationToken = default) => new(new GeneralLedgerEntrySequenceNumber(startingFrom++));

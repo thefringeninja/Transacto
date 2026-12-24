@@ -6,8 +6,8 @@
 	<Folder Name="/examples/" />
 	<Folder Name="/examples/SomeCompany/" />
 	<Folder Name="/examples/SomeCompany/src/">
-		<Project Path="examples/SomeCompany/src/SomeCompany/SomeCompany.csproj" />
-		<Project Path="examples/SomeCompany/src/StandardProjections/StandardProjections.csproj" />
+		<!--<Project Path="examples/SomeCompany/src/SomeCompany/SomeCompany.csproj" />-->
+		<!--<Project Path="examples/SomeCompany/src/StandardProjections/StandardProjections.csproj" />-->
 	</Folder>
 	<Folder Name="/src/">
 		<Project Path="src/transacto-omehcs/transacto-omehcs.csproj" />
@@ -16,14 +16,15 @@
 		<Project Path="src/Transacto.SourceGenerators/Transacto.SourceGenerators.csproj" />
 		<Project Path="src/Transacto/Transacto.csproj" />
 	</Folder>
-	<Folder Name="/src/Projac/" />
-	<Folder Name="/src/Projac/src/">
+	<Folder Name="/src/projac/" />
+	<Folder Name="/src/projac/src/">
 		<Project Path="src/Projac/src/Projac.Npgsql/Projac.Npgsql.csproj" />
 		<Project Path="src/Projac/src/Projac.SQLite/Projac.SQLite.csproj" />
 	</Folder>
 	<Folder Name="/test/">
 		<File Path="test/Directory.Build.props" />
 		<Project Path="test/Transacto.IntegrationTests/Transacto.IntegrationTests.csproj" />
+		<Project Path="test/Transacto.Schemo.Tests/Transacto.Schemo.Tests.csproj" />
 		<Project Path="test/Transacto.Specifications/Transacto.Specifications.csproj" />
 		<Project Path="test/Transacto.Tests/Transacto.Tests.csproj" />
 	</Folder>

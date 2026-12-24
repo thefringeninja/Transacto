@@ -3,7 +3,7 @@ using Transacto.Messages;
 namespace Transacto.Domain;
 
 public class AccountExistsException(AccountNumber accountNumber)
-	: Exception(FormatMessage(accountNumber).ToString()), IFormattableMessage {
+	: Exception(FormattableString.Invariant(FormatMessage(accountNumber))), IFormattableMessage {
 	private static FormattableString FormatMessage(AccountNumber accountNumber) =>
 		$"Account {accountNumber.ToInt32()} already exists.";
 

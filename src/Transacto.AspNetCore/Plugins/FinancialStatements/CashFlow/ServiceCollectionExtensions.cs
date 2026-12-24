@@ -1,6 +1,6 @@
 // ReSharper disable CheckNamespace
 
-using System.Data.SQLite;
+using Microsoft.Data.Sqlite;
 using Transacto.Plugins.FinancialStatements.CashFlow;
 using Transacto.Plugins.FinancialStatements.ProfitAndLoss;
 using Services = Transacto.Plugins.FinancialStatements.CashFlow.Services;
@@ -13,7 +13,7 @@ static partial class ServiceCollectionExtensions {
 		.AddSQLiteProjection<CashFlowProjection>()
 		.AddSingleton<GetCashFlowReportsAsync>(provider => {
 			var connectionFactory =
-				provider.GetRequiredKeyedService<Func<SQLiteConnection>>(typeof(CashFlowProjection));
+				provider.GetRequiredKeyedService<Func<SqliteConnection>>(typeof(CashFlowProjection));
 
 			var getProfitAndLossReports = provider.GetRequiredService<GetProfitAndLossReportsAsync>();
 			return async (reportRanges, ct) =>

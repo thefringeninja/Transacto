@@ -93,7 +93,7 @@ var eventStoreClientSettings = KurrentDBClientSettings.Create(configuration.Even
 builder.Services.AddTransacto(
 	eventStoreClientSettings,
 	configuration.Postgres,
-	SQLiteConnectionStringBuilderFactories.OnDisk,
+	SqliteConnectionStringBuilderFactories.OnDisk,
 	new HttpClientSqlStreamStore(new() { BaseAddress = configuration.SqlStreamStore }),
 	[salesPlugin, purchaseOrderPlugin]);
 

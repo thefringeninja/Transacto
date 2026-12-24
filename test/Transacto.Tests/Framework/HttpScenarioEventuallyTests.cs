@@ -72,7 +72,7 @@ public class HttpScenarioEventuallyTests {
 		return await new HttpCentricTestSpecificationRunner(client).Run(builder.Build());
 	}
 
-	private class StubHandler(int notReadyResponses, bool throwing = false) : HttpMessageHandler {
+	private sealed class StubHandler(int notReadyResponses, bool throwing = false) : HttpMessageHandler {
 		public int Requests { get; private set; }
 
 		protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,

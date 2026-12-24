@@ -3,7 +3,7 @@ using Transacto.Messages;
 namespace Transacto.Domain;
 
 public class PeriodOpenException(AccountingPeriod accountingPeriod)
-	: Exception(FormatMessage(accountingPeriod).ToString()), IFormattableMessage {
+	: Exception(FormattableString.Invariant(FormatMessage(accountingPeriod))), IFormattableMessage {
 	public AccountingPeriod AccountingPeriod { get; } = accountingPeriod;
 
 	private static FormattableString FormatMessage(AccountingPeriod accountingPeriod) =>

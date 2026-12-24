@@ -22,14 +22,14 @@ public class StreamStoreBusinessTransactionRepository<TBusinessTransaction>(
 		await streamStore.ReadStreamBackwards(id, StreamVersion.End, 1,
 			prefetchJsonData: true, cancellationToken: cancellationToken) switch {
 			{ Messages.Length: 0 } => BusinessTransactionEnvelope<TBusinessTransaction>.Empty,
-			var page => JsonSerializer.Deserialize<TBusinessTransaction>(await page.Messages[0]
-					.GetJsonData(cancellationToken), serializerOptions)
-				switch {
-					null => BusinessTransactionEnvelope<TBusinessTransaction>.Empty,
-					var businessTransaction => new(Option<TBusinessTransaction>.Some(businessTransaction),
-						page.Messages[0].StreamVersion)
-				}
-		};
+				var page => JsonSerializer.Deserialize<TBusinessTransaction>(await page.Messages[0]
+						.GetJsonData(cancellationToken), serializerOptions)
+					switch {
+						null => BusinessTransactionEnvelope<TBusinessTransaction>.Empty,
+						var businessTransaction => new(Option<TBusinessTransaction>.Some(businessTransaction),
+							page.Messages[0].StreamVersion)
+					}
+			};
 
 	public async ValueTask<BusinessTransactionEnvelope<TBusinessTransaction>> Get(string id,
 		CancellationToken cancellationToken = default) =>

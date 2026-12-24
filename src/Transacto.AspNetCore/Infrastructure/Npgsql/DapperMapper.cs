@@ -10,7 +10,7 @@ public static class DapperMapper {
 		SqlMapper.AddTypeHandler(new LocalDateHandler());
 	}
 
-	private class LocalDateHandler : SqlMapper.TypeHandler<LocalDate> {
+	private sealed class LocalDateHandler : SqlMapper.TypeHandler<LocalDate> {
 		public override void SetValue(IDbDataParameter parameter, LocalDate value) =>
 			parameter.Value = value.AtMidnight().ToDateTimeUnspecified();
 

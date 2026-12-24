@@ -1,4 +1,3 @@
-using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using DiffPlex.Renderer;
@@ -36,9 +35,8 @@ public static class AssertExtensions {
 
 			try {
 				jActual = JsonNode.Parse(content);
-			}
-			catch(JsonException) {
-				throw new Exception(content);
+			} catch (JsonException ex) {
+				throw new InvalidOperationException(content, ex);
 			}
 
 			Assert.Equal("application/hal+json", actual.Content.Headers.ContentType?.MediaType);

@@ -3,7 +3,7 @@ using Fixie;
 namespace Transacto;
 
 [AttributeUsage(AttributeTargets.Method)]
-internal class ClassDataAttribute : DataAttribute {
+internal sealed class ClassDataAttribute : DataAttribute {
 	public IEnumerable<object[]> Parameters { get; }
 
 	public ClassDataAttribute(Type classType) {

@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
-using System.Data.SQLite;
 using Dapper;
+using Microsoft.Data.Sqlite;
 using NodaTime;
 using Transacto.Messages;
 using Transacto.Plugins.FinancialStatements.ProfitAndLoss;
@@ -8,7 +8,7 @@ using Transacto.Plugins.FinancialStatements.ProfitAndLoss;
 namespace Transacto.Plugins.FinancialStatements.CashFlow;
 
 internal static class Services {
-	public static async Task<CashFlowReports> CashFlowReportsAsync(Func<SQLiteConnection> connectionFactory,
+	public static async Task<CashFlowReports> CashFlowReportsAsync(Func<SqliteConnection> connectionFactory,
 		GetProfitAndLossReportsAsync getProfitAndLossReportsAsync,
 		ImmutableArray<(LocalDate startingon, Period period)> reportRanges,
 		CancellationToken ct) {
@@ -32,7 +32,7 @@ internal static class Services {
 			.Select(GetReportAsync)
 			.ToArrayAsync(cancellationToken: ct);
 
-		return new CashFlowReports([..reports]);
+		return new CashFlowReports([.. reports]);
 
 		async ValueTask<ReportGroup> GetReportAsync((LocalDate, Period) q, int index, CancellationToken ct) {
 			var (start, period) = q;
@@ -70,7 +70,7 @@ internal static class Services {
 				.ToArrayAsync(ct);
 
 			return ReportGroup.Create(new ReportRange(start, period), startingCash, netIncomes.Groups[index].NetProfit,
-				[..cashFlow]);
+				[.. cashFlow]);
 		}
 	}
 }

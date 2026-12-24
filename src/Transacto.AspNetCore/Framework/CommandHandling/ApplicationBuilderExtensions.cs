@@ -73,11 +73,11 @@ public static partial class ApplicationBuilderExtensions {
 		}
 	}
 
-	private class JsonCommandSchemaRepresentation : Hal<JsonCommandSchema>, IHalState<JsonCommandSchema> {
+	private sealed class JsonCommandSchemaRepresentation : Hal<JsonCommandSchema>, IHalState<JsonCommandSchema> {
 		public object StateFor(JsonCommandSchema resource) => resource;
 	}
 
-	private class JsonCommandSchemataRepresentation : Hal<JsonCommandSchemataCache>, IHalState<JsonCommandSchemataCache> {
+	private sealed class JsonCommandSchemataRepresentation : Hal<JsonCommandSchemataCache>, IHalState<JsonCommandSchemataCache> {
 		public object StateFor(JsonCommandSchemataCache resource) =>
 			new {
 				forms = Array.ConvertAll(resource.CommandTypes, type => resource[type])

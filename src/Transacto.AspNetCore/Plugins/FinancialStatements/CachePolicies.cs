@@ -40,9 +40,9 @@ internal static class CachePolicies {
 			var query = context.Request.Query;
 
 			var count = query["thru"].Count;
-			
+
 			cacheControl = s_ExpiresInOneYear;
-			
+
 			for (var i = 0; i < count; i++) {
 				if (!ParseableLocalDate.TryParse(query["thru"][i] ?? "", null, out var thruResult)) {
 					break;

@@ -3,7 +3,7 @@ using NodaTime.Text;
 // ReSharper disable once CheckNamespace
 namespace NodaTime;
 
-public struct ParseablePeriod(Period value) : IParsable<ParseablePeriod> {
+public readonly struct ParseablePeriod(Period value) : IParsable<ParseablePeriod> {
 	private readonly Period _value = value;
 
 	public static ParseablePeriod Parse(string s, IFormatProvider? provider) =>

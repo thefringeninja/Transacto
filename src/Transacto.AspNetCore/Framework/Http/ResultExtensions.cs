@@ -29,7 +29,7 @@ public static class ResultExtensions {
 			new ServerSentEventsResults<T>(source);
 	}
 
-	private class ServerSentEventsResults<T>(IObservable<T> source) : IResult {
+	private sealed class ServerSentEventsResults<T>(IObservable<T> source) : IResult {
 		public async Task ExecuteAsync(HttpContext httpContext) {
 			httpContext.Response.ContentType = "text/event-stream";
 			httpContext.Response.Headers.CacheControl = "no-cache,no-store";

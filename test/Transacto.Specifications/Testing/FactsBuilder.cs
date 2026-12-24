@@ -30,7 +30,8 @@ public class FactsBuilder {
 	public FactsBuilder That(string identifier, params object[] events) {
 		ArgumentNullException.ThrowIfNull(identifier);
 		ArgumentNullException.ThrowIfNull(events);
-		if (events.Length == 0) return this;
+		if (events.Length == 0)
+			return this;
 		var combinedFacts = new Fact[_facts.Length + events.Length];
 		_facts.CopyTo(combinedFacts, 0);
 		for (var index = 0; index < events.Length; index++)

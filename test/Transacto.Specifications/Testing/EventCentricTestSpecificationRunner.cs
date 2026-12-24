@@ -21,10 +21,10 @@ public class EventCentricTestSpecificationRunner : IEventCentricTestSpecificatio
 			mi => {
 				var parameters = mi.GetParameters();
 				return mi.IsPublic &&
-				       mi.ReturnType == typeof(ValueTask) &&
-				       parameters.Length == 2 &&
-				       parameters[0].ParameterType == specification.When.GetType() &&
-				       parameters[1].ParameterType == typeof(CancellationToken);
+					   mi.ReturnType == typeof(ValueTask) &&
+					   parameters.Length == 2 &&
+					   parameters[0].ParameterType == specification.When.GetType() &&
+					   parameters[1].ParameterType == typeof(CancellationToken);
 			});
 
 		ValueTask Handler(object o, CancellationToken ct) {

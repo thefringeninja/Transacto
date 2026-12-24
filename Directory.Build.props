@@ -4,7 +4,6 @@
 		<RootNamespace>Transacto</RootNamespace>
 		<Nullable>enable</Nullable>
 		<NullableContextOptions>enable</NullableContextOptions>
-		<TreatWarningsAsErrors>true</TreatWarningsAsErrors>
 		<EnablePreviewFeatures>True</EnablePreviewFeatures>
 		<PreserveCompilationContext>true</PreserveCompilationContext>
 		<RestoreSources>
@@ -13,7 +12,24 @@
 			https://www.myget.org/F/xunit/api/v3/index.json;
 		</RestoreSources>
 		<ImplicitUsings>enable</ImplicitUsings>
-
+		<RestoreUseStaticGraphEvaluation>true</RestoreUseStaticGraphEvaluation>
 		<EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+		<RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
 	</PropertyGroup>
+
+	<PropertyGroup>
+		<_NormalizedProjectDir>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)'))</_NormalizedProjectDir>
+		<_SubmoduleDir>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)src/Projac'))</_SubmoduleDir>
+	</PropertyGroup>
+
+	<PropertyGroup Condition="!$(_NormalizedProjectDir.StartsWith('$(_SubmoduleDir)', System.StringComparison.OrdinalIgnoreCase))">
+		<EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+		<GenerateDocumentationFile>true</GenerateDocumentationFile>
+		<AnalysisLevel>latest-recommended</AnalysisLevel>
+		<TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+	</PropertyGroup>
+	
+	<ItemGroup>
+		<Using Include="System.Globalization" />
+	</ItemGroup>
 </Project>

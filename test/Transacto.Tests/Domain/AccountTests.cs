@@ -1,6 +1,4 @@
-using System.Reflection;
 using AutoFixture;
-using AutoFixture.Kernel;
 
 namespace Transacto.Domain;
 
@@ -127,7 +125,7 @@ public class AccountTests {
 		[AutoFixtureData]
 		public void CreditsIncreaseBalance(TAccount sut, Money amount) =>
 			Assert.Equal(amount, sut.Credit(amount).Balance);
-		
+
 		[AutoFixtureData]
 		public void DebitsDecreaseBalance(TAccount sut, Money amount) =>
 			Assert.Equal(-amount, sut.Debit(amount).Balance);

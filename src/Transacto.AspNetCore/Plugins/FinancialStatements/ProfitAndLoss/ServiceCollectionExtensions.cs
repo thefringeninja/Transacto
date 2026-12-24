@@ -1,4 +1,4 @@
-using System.Data.SQLite;
+using Microsoft.Data.Sqlite;
 using Transacto.Plugins.FinancialStatements.ProfitAndLoss;
 
 // ReSharper disable CheckNamespace
@@ -11,7 +11,7 @@ static partial class ServiceCollectionExtensions {
 		.AddSingleton<ProfitAndLossReportsRepresentation>()
 		.AddSingleton<GetProfitAndLossReportsAsync>(provider => {
 			var connectionFactory =
-				provider.GetRequiredKeyedService<Func<SQLiteConnection>>(typeof(ProfitAndLossProjection));
+				provider.GetRequiredKeyedService<Func<SqliteConnection>>(typeof(ProfitAndLossProjection));
 			return async (reportRanges, ct) =>
 				await Services.ProfitAndLossReportsAsync(connectionFactory, reportRanges, ct);
 		})

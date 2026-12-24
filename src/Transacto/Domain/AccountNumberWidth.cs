@@ -14,12 +14,12 @@ public readonly struct AccountNumberWidth : IEquatable<AccountNumberWidth> {
 		ArgumentOutOfRangeException.ThrowIfLessThan(value, min);
 		ArgumentOutOfRangeException.ThrowIfGreaterThan(value, max);
 	}
-	
+
 	public bool Equals(AccountNumberWidth other) => _value == other._value;
 	public override bool Equals(object? obj) => obj is AccountNumberWidth other && Equals(other);
 	public override int GetHashCode() => _value;
 	public static bool operator ==(AccountNumberWidth left, AccountNumberWidth right) => left.Equals(right);
 	public static bool operator !=(AccountNumberWidth left, AccountNumberWidth right) => !left.Equals(right);
-	public override string ToString() => _value.ToString();
+	public override string ToString() => _value.ToString(CultureInfo.InvariantCulture);
 	public int ToInt32() => _value;
 }

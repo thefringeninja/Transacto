@@ -1,11 +1,11 @@
 using System.Collections;
 using System.Collections.Concurrent;
-using System.Data.SQLite;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
 using Grpc.Core.Interceptors;
 using KurrentDB.Client;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Internal;
 using Microsoft.Extensions.WebEncoders;
@@ -31,7 +31,7 @@ public static partial class WebApplicationBuilderExtensions {
 	extension(IServiceCollection services) {
 		public IServiceCollection AddTransacto(KurrentDBClientSettings eventStoreClientSettings,
 			NpgsqlConnectionStringBuilder npgsqlConnectionStringBuilder,
-			Func<Type, SQLiteConnectionStringBuilder> sqliteConnectionStringBuilderFactory,
+			Func<Type, SqliteConnectionStringBuilder> SqliteConnectionStringBuilderFactory,
 			IStreamStore streamStore, params IPlugin[] plugins) {
 			var sharedServices = new ServiceCollection();
 
@@ -143,7 +143,7 @@ public static partial class WebApplicationBuilderExtensions {
 						.AddProjectionHost<NpgsqlProjectionHost>()
 						.AddProjectionHost<StreamStoreProjectionHost>()
 						.AddSingleton<ProjectionsController>()
-						.AddSingleton(sqliteConnectionStringBuilderFactory)
+						.AddSingleton(SqliteConnectionStringBuilderFactory)
 						.AddSingleton(NpgsqlDataSourceBuilderFactory(plugin, loggerFactory).Build())
 						.AddSingleton(sharedDependencies.GetRequiredService<IConfiguration>())
 						.AddSingleton(sharedDependencies.GetRequiredService<IWebHostEnvironment>())
@@ -158,9 +158,9 @@ public static partial class WebApplicationBuilderExtensions {
 						.AddSingleton<GetFormatter>(provider => () => provider
 							.GetRequiredService<InMemoryProjectionDatabase>()
 							.Get<FormatSettingsReadModel>() switch {
-							Some<FormatSettingsReadModel> readModel => readModel.Value.Formatter,
-							_ => Formatter.Default
-						})
+								Some<FormatSettingsReadModel> readModel => readModel.Value.Formatter,
+								_ => Formatter.Default
+							})
 						.AddScoped<Formatter>(provider => provider.GetRequiredService<GetFormatter>()())
 						.AddInMemoryProjection<FormatSettingsReadModel>((readModel, e) => e switch {
 							Formatter settings => readModel with { Formatter = settings },
@@ -207,11 +207,11 @@ public static partial class WebApplicationBuilderExtensions {
 			}.Uri);
 	}
 
-	private record FormatSettingsReadModel : MemoryReadModel {
+	private sealed record FormatSettingsReadModel : MemoryReadModel {
 		public Formatter Formatter { get; init; } = Formatter.Default;
 	}
 
-	private class HostedServicesBackgroundService(IPluginDescriptor plugin, IServiceProvider serviceProvider)
+	private sealed class HostedServicesBackgroundService(IPluginDescriptor plugin, IServiceProvider serviceProvider)
 		: IHostedService {
 		public string Name { get; } = plugin.Name;
 
@@ -224,21 +224,27 @@ public static partial class WebApplicationBuilderExtensions {
 			await Task.WhenAll(Array.ConvertAll(_hostedServices, (service => service.StopAsync(cancellationToken))));
 	}
 
-	private class PluginInformationLogger(
+	private sealed partial class PluginInformationLogger(
 		IEnumerable<IPluginDescriptor> plugins,
 		ILogger<PluginInformationLogger> logger) : BackgroundService {
 		protected override Task ExecuteAsync(CancellationToken stoppingToken) {
+			if (!logger.IsEnabled(LogLevel.Information)) {
+				return Task.CompletedTask;
+			}
+
 			foreach (var plugin in plugins) {
-				logger.LogInformation("Plugin {plugin} configured with the following message types: {messageTypes}",
-					plugin.Name,
-					plugin.MessageTypes.Select(t => t.Name).ToArray());
+				LogPluginConfigured(logger, plugin.Name, plugin.MessageTypes.Select(t => t.Name).ToArray());
 			}
 
 			return Task.CompletedTask;
 		}
+
+		[LoggerMessage(LogLevel.Information,
+			"Plugin {plugin} configured with the following message types: {messageTypes}")]
+		static partial void LogPluginConfigured(ILogger logger, string plugin, string[] messageTypes);
 	}
 
-	private partial class PluginServiceCollection(IPluginDescriptor plugin, ILogger<PluginServiceCollection> logger)
+	private sealed partial class PluginServiceCollection(IPluginDescriptor plugin, ILogger<PluginServiceCollection> logger)
 		: IServiceCollection {
 		private readonly ServiceCollection _inner = [];
 		private readonly Scope _scope = new(plugin.Name);
@@ -296,7 +302,8 @@ public static partial class WebApplicationBuilderExtensions {
 
 		public ServiceDescriptor this[int index] {
 			get => _inner[index];
-			[ExcludeFromCodeCoverage] set => _inner[index] = value;
+			[ExcludeFromCodeCoverage]
+			set => _inner[index] = value;
 		}
 
 		[LoggerMessage(LogLevel.Trace, "Adding {serviceDescriptor}")]
@@ -315,6 +322,6 @@ public static partial class WebApplicationBuilderExtensions {
 		static partial void LogRemovingIndex(ILogger logger, int index);
 
 		[LoggingScope]
-		private partial record Scope(string Plugin);
+		private sealed partial record Scope(string Plugin);
 	}
 }

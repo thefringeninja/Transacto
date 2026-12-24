@@ -10,7 +10,7 @@ public record ChartOfAccountsSettings(
 
 	public AccountNumber AccountsReceivable { get; } = ValidateAccountsReceivable(AccountsReceivable);
 	public AccountNumber AccountsPayable { get; } = ValidateAccountsPayable(AccountsPayable);
-	public  AccountNumber RetainedEarnings { get; } = ValidateRetainedEarnings(RetainedEarnings);
+	public AccountNumber RetainedEarnings { get; } = ValidateRetainedEarnings(RetainedEarnings);
 
 	private static AccountNumber ValidateAccountsReceivable(AccountNumber accountNumber) {
 		ArgumentException.ThrowIfAccountIsNot<AssetAccount>(accountNumber);

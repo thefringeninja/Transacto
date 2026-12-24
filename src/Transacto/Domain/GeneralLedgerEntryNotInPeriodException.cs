@@ -8,7 +8,7 @@ public class GeneralLedgerEntryNotInPeriodException(
 	GeneralLedgerEntryIdentifier identifier,
 	LocalDate createdOn,
 	AccountingPeriod accountingPeriod)
-	: Exception(FormatMessage(identifier, createdOn, accountingPeriod).ToString()), IFormattableMessage {
+	: Exception(FormattableString.Invariant(FormatMessage(identifier, createdOn, accountingPeriod))), IFormattableMessage {
 	private static FormattableString FormatMessage(GeneralLedgerEntryIdentifier identifier, LocalDate createdOn,
 		AccountingPeriod accountingPeriod) =>
 		$"General ledger entry {identifier.ToString()} had a creation date of {LocalDatePattern.Iso.Format(createdOn)}, but the current period is {accountingPeriod.ToString()}";

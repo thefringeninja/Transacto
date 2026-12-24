@@ -78,7 +78,7 @@ public class MoneyTests : ValueObjectTests<Money> {
 	[AutoFixtureData]
 	public void MultiplyingByDecimalReturnsExpectedResult(decimal money, decimal percentage) =>
 		Assert.Equal(new Money(money * percentage), new Money(money) * percentage);
-	
+
 	[AutoFixtureData]
 	public void MultiplyingByPercentageReturnsExpectedResult(decimal money, decimal percentage) =>
 		Assert.Equal(new Money(money * percentage), new Money(money) * new Percentage(percentage));

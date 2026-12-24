@@ -11,7 +11,7 @@ public sealed partial record ReportGroup(
 	Report.Equity Equity,
 	decimal IncomeSummary) {
 	public decimal TotalEquity => IncomeSummary + Equity.Total;
-	
+
 	public decimal TotalEquityAndLiabilities => TotalEquity + Liabilities.Total;
 
 	public static ReportGroup Create(LocalDate thru, ImmutableArray<Report.Line> lines) =>

@@ -135,7 +135,7 @@ public class LoggingScopeGenerator : IIncrementalGenerator {
 		return sb.ToString();
 	}
 
-	private record TypeToGenerate(
+	private sealed record TypeToGenerate(
 		string TypeName,
 		string? Namespace,
 		string Keyword,
@@ -143,7 +143,7 @@ public class LoggingScopeGenerator : IIncrementalGenerator {
 		List<ContainingTypeInfo> ContainingTypes);
 
 
-	private record PropertyInfo(string Name, string Type, bool IsValueType);
+	private sealed record PropertyInfo(string Name, string Type, bool IsValueType);
 
-	private record ContainingTypeInfo(string Name, string Keyword);
+	private sealed record ContainingTypeInfo(string Name, string Keyword);
 }

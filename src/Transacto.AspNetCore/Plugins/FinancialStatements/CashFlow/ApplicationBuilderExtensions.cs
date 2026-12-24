@@ -21,16 +21,16 @@ static partial class ApplicationBuilderExtensions {
 				[FromServices] GetCashFlowReportsAsync getCashFlowReportsAsync,
 				[FromServices] CashFlowReportsRepresentation representation,
 				CancellationToken ct) => {
-				var reportRanges = new (LocalDate, Period)[Math.Min(startingOn.Length, period.Length)];
+					var reportRanges = new (LocalDate, Period)[Math.Min(startingOn.Length, period.Length)];
 
-				for (var i = 0; i < reportRanges.Length; i++) {
-					reportRanges[i] = (startingOn[i], period[i]);
-				}
+					for (var i = 0; i < reportRanges.Length; i++) {
+						reportRanges[i] = (startingOn[i], period[i]);
+					}
 
-				var resource = await getCashFlowReportsAsync([..reportRanges], ct);
+					var resource = await getCashFlowReportsAsync([.. reportRanges], ct);
 
-				return Results.Hal(resource, Checkpoint.None, representation);
-			});
+					return Results.Hal(resource, Checkpoint.None, representation);
+				});
 
 		return builder;
 	}

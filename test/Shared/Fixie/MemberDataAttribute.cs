@@ -4,7 +4,7 @@ using Fixie;
 namespace Transacto;
 
 [AttributeUsage(AttributeTargets.Method)]
-internal class MemberDataAttribute(string name) : DataAttribute {
+internal sealed class MemberDataAttribute(string name) : DataAttribute {
 	public string Name { get; } = name;
 
 	public override IEnumerable<object[]> GetParameters(Test test) =>

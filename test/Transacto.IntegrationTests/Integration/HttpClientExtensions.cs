@@ -1,5 +1,4 @@
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Hallo;
@@ -93,7 +92,7 @@ internal static class HttpClientExtensions {
 			var links = new List<Link>();
 
 			if (jsonObject == null || !jsonObject.TryGetPropertyValue("_links", out var linksNode) ||
-			    linksNode is not JsonObject linksObject) {
+				linksNode is not JsonObject linksObject) {
 				return links.ToArray();
 			}
 
@@ -101,30 +100,30 @@ internal static class HttpClientExtensions {
 				switch (property) {
 					// Handle both single link object and array of links
 					case JsonObject singleLink: {
-						var link = ParseLink(rel, singleLink);
-						if (!link.HasValue) {
-							continue;
-						}
-
-						links.Add(link.Value);
-						break;
-					}
-					case JsonArray linkArray: {
-						foreach (var item in linkArray) {
-							if (item is not JsonObject arrayLink) {
-								continue;
-							}
-
-							var link = ParseLink(rel, arrayLink);
+							var link = ParseLink(rel, singleLink);
 							if (!link.HasValue) {
 								continue;
 							}
 
 							links.Add(link.Value);
+							break;
 						}
+					case JsonArray linkArray: {
+							foreach (var item in linkArray) {
+								if (item is not JsonObject arrayLink) {
+									continue;
+								}
 
-						break;
-					}
+								var link = ParseLink(rel, arrayLink);
+								if (!link.HasValue) {
+									continue;
+								}
+
+								links.Add(link.Value);
+							}
+
+							break;
+						}
 				}
 			}
 
@@ -133,7 +132,7 @@ internal static class HttpClientExtensions {
 
 		private static Link? ParseLink(string rel, JsonObject linkObject) {
 			if (!linkObject.TryGetPropertyValue("href", out var hrefNode) ||
-			    hrefNode is not JsonValue jsonHref) {
+				hrefNode is not JsonValue jsonHref) {
 				return null;
 			}
 

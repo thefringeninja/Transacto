@@ -9,14 +9,14 @@ public static class UnitOfWorkExtensions {
 		this IMessageHandlerBuilder<TCommand, Checkpoint> builder, KurrentDBClient eventStore,
 		IMessageTypeMapper messageTypeMapper)
 		where TCommand : class => builder.Pipe(next => async (message, ct) => {
-		using var _ = Framework.UnitOfWork.Start();
+			using var _ = Framework.UnitOfWork.Start();
 
-		await next(message, ct);
+			await next(message, ct);
 
-		return !Framework.UnitOfWork.Current.HasChanges
-			? Checkpoint.None
-			: await Commit(eventStore, messageTypeMapper, ct);
-	});
+			return !Framework.UnitOfWork.Current.HasChanges
+				? Checkpoint.None
+				: await Commit(eventStore, messageTypeMapper, ct);
+		});
 
 	private static async Task<Checkpoint> Commit(KurrentDBClient eventStore,
 		IMessageTypeMapper messageTypeMapper, CancellationToken ct) {

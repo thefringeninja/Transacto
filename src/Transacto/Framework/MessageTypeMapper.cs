@@ -30,10 +30,10 @@ public class MessageTypeMapper : IMessageTypeMapper {
 	public bool TryMap(Type type, [NotNullWhen(true)] out string? storageType) =>
 		_typeToStorageType.TryGetValue(type, out storageType);
 
-	private class TransactoMessageTypeMapper : IMessageTypeMapper {
+	private sealed class TransactoMessageTypeMapper : IMessageTypeMapper {
 		public static readonly IMessageTypeMapper Instance = new TransactoMessageTypeMapper();
 
-		private readonly IMessageTypeMapper _inner;
+		private readonly CompositeMessageTypeMapper _inner;
 
 		public bool TryMap(string storageType, [NotNullWhen(true)] out Type? type) =>
 			_inner.TryMap(storageType, out type);
@@ -48,7 +48,7 @@ public class MessageTypeMapper : IMessageTypeMapper {
 			ScopedFromType(typeof(AccountDefined)), new MessageTypeMapper([typeof(JournalEntry)]));
 	}
 
-	private class CompositeMessageTypeMapper : IMessageTypeMapper {
+	private sealed class CompositeMessageTypeMapper : IMessageTypeMapper {
 		private readonly IEnumerable<IMessageTypeMapper> _messageTypeMappers;
 
 		public IEnumerable<string> StorageTypes => _messageTypeMappers.SelectMany(m => m.StorageTypes);
@@ -56,11 +56,11 @@ public class MessageTypeMapper : IMessageTypeMapper {
 
 		public CompositeMessageTypeMapper(params IMessageTypeMapper[] messageTypeMappers) {
 			var duplicates = (from m in messageTypeMappers
-				from s in m.StorageTypes
-				group s by s
+							  from s in m.StorageTypes
+							  group s by s
 				into g
-				where g.Count() > 1
-				select g.Key).ToArray();
+							  where g.Count() > 1
+							  select g.Key).ToArray();
 			if (duplicates.Length > 0) {
 				throw new ArgumentException("Duplicate types registered.", nameof(messageTypeMappers));
 			}
@@ -91,12 +91,12 @@ public class MessageTypeMapper : IMessageTypeMapper {
 		}
 	}
 
-	private class ReflectionMessageTypeMapper(Assembly messageAssembly, string? messageNamespace) : IMessageTypeMapper {
-		private readonly IMessageTypeMapper _inner =
+	private sealed class ReflectionMessageTypeMapper(Assembly messageAssembly, string? messageNamespace) : IMessageTypeMapper {
+		private readonly MessageTypeMapper _inner =
 			new MessageTypeMapper(messageAssembly.DefinedTypes.Where(IsMessageType(messageNamespace)));
 
 		private static Func<Type, bool> IsMessageType(string? messageNamespace) => type =>
-			string.Equals(messageNamespace, type.Namespace);
+			string.Equals(messageNamespace, type.Namespace, StringComparison.Ordinal);
 
 		public bool TryMap(string storageType, [NotNullWhen(true)] out Type? type) =>
 			_inner.TryMap(storageType, out type);

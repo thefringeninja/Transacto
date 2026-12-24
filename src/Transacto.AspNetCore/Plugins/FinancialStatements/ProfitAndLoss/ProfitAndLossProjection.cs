@@ -25,7 +25,8 @@ public class ProfitAndLossProjection : SQLiteProjection {
 		});
 		When<CreditApplied>(e => {
 			var account = Account.For(new AccountNumber(e.AccountNumber));
-			if (account.IsReal) return [];
+			if (account.IsReal)
+				return [];
 
 			var amount = account
 				.Credit(new Money(e.Amount)).Balance
@@ -41,7 +42,8 @@ public class ProfitAndLossProjection : SQLiteProjection {
 		});
 		When<DebitApplied>(e => {
 			var account = Account.For(new AccountNumber(e.AccountNumber));
-			if (account.IsReal) return [];
+			if (account.IsReal)
+				return [];
 
 			var amount = account
 				.Debit(new Money(e.Amount)).Balance

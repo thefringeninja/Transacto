@@ -5,6 +5,8 @@ namespace Transacto.Testing;
 /// <summary>
 ///     Writes test specifications to a <see cref="TextWriter" /> for human consumption.
 /// </summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable",
+	Justification = "The IndentedTextWriter only wraps the caller's TextWriter, which the caller owns.")]
 public class TestSpecificationTextWriter : IEventCentricTestSpecificationWriter,
 	IExceptionCentricTestSpecificationWriter {
 	private readonly IndentedTextWriter _writer;
@@ -39,7 +41,8 @@ public class TestSpecificationTextWriter : IEventCentricTestSpecificationWriter,
 	}
 
 	private void WriteGivens(EventCentricTestSpecification specification) {
-		if (specification.Givens.Length == 0) return;
+		if (specification.Givens.Length == 0)
+			return;
 
 		_writer.WriteLine("Given");
 		WriteFacts(specification.Givens);
@@ -56,7 +59,8 @@ public class TestSpecificationTextWriter : IEventCentricTestSpecificationWriter,
 	}
 
 	private void WriteGivens(ExceptionCentricTestSpecification specification) {
-		if (specification.Givens.Length == 0) return;
+		if (specification.Givens.Length == 0)
+			return;
 
 		_writer.WriteLine("Given");
 		WriteFacts(specification.Givens);
@@ -80,23 +84,20 @@ public class TestSpecificationTextWriter : IEventCentricTestSpecificationWriter,
 		_writer.Indent--;
 	}
 
-	private void WriteFacts(IEnumerable<Fact> facts) {
+	private void WriteFacts(Fact[] facts) {
 		_writer.Indent++;
-		using (var enumerator = facts.GetEnumerator()) {
-			var moved = enumerator.MoveNext();
-			if (moved) {
-				_writer.Write(enumerator.Current.Event);
-				moved = enumerator.MoveNext();
-				while (moved) {
+		if (facts.Length > 0) {
+			for (var i = 0; i < facts.Length; i++) {
+				if (i > 0) {
 					_writer.WriteLine(",");
-					_writer.Write(enumerator.Current.Event);
-					moved = enumerator.MoveNext();
 				}
 
-				_writer.WriteLine();
-			} else {
-				_writer.WriteLine("nothing happened");
+				_writer.Write(facts[i].Event);
 			}
+
+			_writer.WriteLine();
+		} else {
+			_writer.WriteLine("nothing happened");
 		}
 
 		_writer.Indent--;

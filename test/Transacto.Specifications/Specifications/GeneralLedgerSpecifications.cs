@@ -48,7 +48,7 @@ public static class GeneralLedgerSpecifications {
 		.Then(GeneralLedger.Identifier, new AccountingPeriodClosing {
 			Period = AccountingPeriod.Open(openedOn.OnDayOfMonth(1)).ToString(),
 			GeneralLedgerEntryIds =
-				[..Array.ConvertAll(generalLedgerEntryIdentifiers, x => x.ToGuid())],
+				[.. Array.ConvertAll(generalLedgerEntryIdentifiers, x => x.ToGuid())],
 			ClosingOn = openedOn.OnDayOfMonth(2),
 			RetainedEarningsAccountNumber = retainedEarnings.AccountNumber.ToInt32(),
 			ClosingGeneralLedgerEntryId = closingGeneralLedgerEntryIdentifier.ToGuid()
@@ -72,8 +72,8 @@ public static class GeneralLedgerSpecifications {
 			AffectsCash = retainedEarnings.AffectsCash
 		})
 		.Given(GeneralLedger.Identifier, new GeneralLedgerOpened {
-				OpenedOn = openedOn.OnDayOfMonth(1)
-			},
+			OpenedOn = openedOn.OnDayOfMonth(1)
+		},
 			new AccountingPeriodClosing {
 				Period = AccountingPeriod.Open(openedOn.OnDayOfMonth(1)).ToString(),
 				ClosingOn = openedOn.OnDayOfMonth(2),

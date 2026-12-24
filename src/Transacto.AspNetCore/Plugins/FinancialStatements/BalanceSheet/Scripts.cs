@@ -2,5 +2,5 @@ using Transacto.Infrastructure.SQLite;
 
 namespace Transacto.Plugins.FinancialStatements.BalanceSheet;
 
-internal class Scripts : SQLiteScripts;
+internal sealed class Scripts : SQLiteScripts;
 

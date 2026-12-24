@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text;
 using Microsoft.AspNetCore.Html;
 
@@ -29,45 +28,45 @@ public static class FormattableStringHtmlExtensions {
 					continue;
 				// parse a placeholder {index[:formatString]}
 				case '{': {
-					var start = i + 1;
-					var end = format.IndexOf('}', start);
-					if (end < 0)
-						throw new FormatException("Input string was not in a correct format: missing '}'.");
+						var start = i + 1;
+						var end = format.IndexOf('}', start);
+						if (end < 0)
+							throw new FormatException("Input string was not in a correct format: missing '}'.");
 
-					var inside = format.Substring(start, end - start); // e.g. "0", "1:yyyy-MM-dd"
-					// split on first colon
-					var colon = inside.IndexOf(':');
-					var indexPart = colon >= 0 ? inside[..colon] : inside;
-					var formatPart = colon >= 0 ? inside[(colon + 1)..] : null;
+						var inside = format.Substring(start, end - start); // e.g. "0", "1:yyyy-MM-dd"
+																		   // split on first colon
+						var colon = inside.IndexOf(':');
+						var indexPart = colon >= 0 ? inside[..colon] : inside;
+						var formatPart = colon >= 0 ? inside[(colon + 1)..] : null;
 
-					if (!int.TryParse(indexPart, NumberStyles.None, CultureInfo.InvariantCulture, out var argIndex))
-						throw new FormatException($"Invalid format item index: '{indexPart}'.");
+						if (!int.TryParse(indexPart, NumberStyles.None, CultureInfo.InvariantCulture, out var argIndex))
+							throw new FormatException($"Invalid format item index: '{indexPart}'.");
 
-					if (argIndex < 0 || argIndex >= args.Length)
-						throw new FormatException($"Format item index {argIndex} is out of range.");
+						if (argIndex < 0 || argIndex >= args.Length)
+							throw new FormatException($"Format item index {argIndex} is out of range.");
 
-					var arg = args[argIndex];
+						var arg = args[argIndex];
 
-					// Render argument with its format (if any)
-					string rendered;
-					if (arg is IFormattable formattable) {
-						rendered = formattable.ToString(formatPart, culture);
-					} else {
-						// If formatPart exists but arg isn't IFormattable, ignore it and call ToString()
-						rendered = arg?.ToString() ?? string.Empty;
+						// Render argument with its format (if any)
+						string rendered;
+						if (arg is IFormattable formattable) {
+							rendered = formattable.ToString(formatPart, culture);
+						} else {
+							// If formatPart exists but arg isn't IFormattable, ignore it and call ToString()
+							rendered = arg?.ToString() ?? string.Empty;
+						}
+
+						// Choose color by runtime type (customize this mapping)
+						var cssClass = Classify(arg);
+
+						// HTML-encode the rendered piece to avoid XSS; use HtmlEncoder via HtmlString to keep it safe
+						// We are in a server-side context that supports IHtmlContent; create literal-encoded value.
+						var encoded = System.Net.WebUtility.HtmlEncode(rendered);
+						sb.Append(culture, $"""<span class="{cssClass}">{encoded}</span>""");
+
+						i = end + 1;
+						continue;
 					}
-
-					// Choose color by runtime type (customize this mapping)
-					var cssClass = Classify(arg);
-
-					// HTML-encode the rendered piece to avoid XSS; use HtmlEncoder via HtmlString to keep it safe
-					// We are in a server-side context that supports IHtmlContent; create literal-encoded value.
-					var encoded = System.Net.WebUtility.HtmlEncode(rendered);
-					sb.Append($"""<span class="{cssClass}">{encoded}</span>""");
-
-					i = end + 1;
-					continue;
-				}
 				// handle escaped '}}' -> single '}'
 				case '}' when i + 1 < format.Length && format[i + 1] == '}':
 					sb.Append('}');

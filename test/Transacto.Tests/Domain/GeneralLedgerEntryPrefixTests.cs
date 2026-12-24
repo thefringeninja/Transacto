@@ -31,8 +31,8 @@ public class GeneralLedgerEntryPrefixTests : ValueObjectTests<GeneralLedgerEntry
 	}
 
 	[AutoFixtureData]
-	public void ToStringReturnsExpectedResult(Guid guid) {
-		var value = guid.ToString()[..5];
+	public void ToStringReturnsExpectedResult(Guid id) {
+		var value = id.ToString()[..5];
 		var sut = new GeneralLedgerEntryNumberPrefix(value);
 
 		Assert.Equal(value, sut.ToString());

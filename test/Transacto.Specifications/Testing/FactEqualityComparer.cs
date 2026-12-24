@@ -1,6 +1,6 @@
 namespace Transacto.Testing;
 
-internal class FactEqualityComparer : IEqualityComparer<Fact> {
+internal sealed class FactEqualityComparer : IEqualityComparer<Fact> {
 	private readonly IFactComparer _comparer;
 
 	public FactEqualityComparer(IFactComparer comparer) {

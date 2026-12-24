@@ -28,7 +28,7 @@ public abstract class SQLiteScripts {
 		key => {
 			using var stream = s_assembly.GetManifestResourceStream(GetType(), $"{key}.sql");
 			if (stream == null) {
-				throw new Exception($"Embedded resource, {key}, not found. BUG!");
+				throw new InvalidOperationException($"Embedded resource, {key}, not found. BUG!");
 			}
 
 			using StreamReader reader = new(stream);

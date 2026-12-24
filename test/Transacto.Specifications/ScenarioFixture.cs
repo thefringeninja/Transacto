@@ -33,7 +33,7 @@ internal static class RealisticFixtureExtensions {
 
 
 	private static Dictionary<int, Account[]> AccountsByType { get; } =
-		Accounts.ToLookup(a => int.Parse([a.AccountNumber.ToString()[0]]))
+		Accounts.ToLookup(a => int.Parse([a.AccountNumber.ToString()[0]], CultureInfo.InvariantCulture))
 			.ToDictionary(g => g.Key, g => g.ToArray());
 
 	public static void CustomizeRealisticAccountName(this Fixture fixture, Faker faker) =>
@@ -96,12 +96,12 @@ partial class ScenarioFixture : Fixture {
 		Customizations.Add(new SeededDecimalGenerator(random));
 	}
 
-	private class Int32SeededGenerator(Random random) : ISpecimenBuilder {
+	private sealed class Int32SeededGenerator(Random random) : ISpecimenBuilder {
 		public object Create(object request, ISpecimenContext context) =>
 			typeof(int).Equals(request) ? random.Next() : new NoSpecimen();
 	}
 
-	private class SeededDecimalGenerator(Random random) : ISpecimenBuilder {
+	private sealed class SeededDecimalGenerator(Random random) : ISpecimenBuilder {
 		public object Create(object request, ISpecimenContext context) =>
 			typeof(decimal).Equals(request) ? (random.Next() / 100m) : new NoSpecimen();
 	}

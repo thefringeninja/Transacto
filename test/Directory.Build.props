@@ -3,7 +3,6 @@
 
 	<PropertyGroup>
 		<IsPackable>false</IsPackable>
-		<NoWarn>NU1903</NoWarn>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -19,6 +18,7 @@
 			<PrivateAssets>all</PrivateAssets>
 		</PackageReference>
 		<PackageReference Include="Fixie.TestAdapter" Version="4.2.0"/>
+		<PackageReference Include="GitHubActionsTestLogger" Version="3.0.6" />
 		<PackageReference Include="Inflector.NetStandard" Version="1.2.2"/>
 		<PackageReference Include="SerilogTimings" Version="3.1.0"/>
 		<PackageReference Include="Serilog.Extensions.Logging" Version="10.0.0"/>

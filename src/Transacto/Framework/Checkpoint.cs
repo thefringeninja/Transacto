@@ -1,9 +1,7 @@
-using System.Globalization;
-
 namespace Transacto.Framework;
 
 public readonly struct Checkpoint(ReadOnlyMemory<byte> value) : IEquatable<Checkpoint>, IComparable<Checkpoint> {
-	public static readonly Checkpoint None = default;
+	public static readonly Checkpoint None;
 
 	private readonly ReadOnlyMemory<byte> _value = value;
 	public ReadOnlyMemory<byte> Memory => _value;
@@ -51,7 +49,7 @@ public readonly struct Checkpoint(ReadOnlyMemory<byte> value) : IEquatable<Check
 	public static Checkpoint FromString(ReadOnlySpan<char> value) {
 		Span<byte> buf = stackalloc byte[value.Length / 2];
 		for (var i = 0; i < buf.Length; i++) {
-			buf[i] = byte.Parse(value.Slice(i * 2, 2), NumberStyles.HexNumber);
+			buf[i] = byte.Parse(value.Slice(i * 2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
 		}
 
 		return new Checkpoint(buf.ToArray());

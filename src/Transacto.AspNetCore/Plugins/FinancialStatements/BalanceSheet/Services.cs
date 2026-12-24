@@ -1,12 +1,12 @@
 using System.Collections.Immutable;
-using System.Data.SQLite;
 using Dapper;
+using Microsoft.Data.Sqlite;
 using NodaTime;
 
 namespace Transacto.Plugins.FinancialStatements.BalanceSheet;
 
 internal static class Services {
-	public static async Task<BalanceSheetReports> GetBalanceSheetReportsAsync(Func<SQLiteConnection> connectionFactory,
+	public static async Task<BalanceSheetReports> GetBalanceSheetReportsAsync(Func<SqliteConnection> connectionFactory,
 		ImmutableArray<LocalDate> thru, CancellationToken ct) {
 		await using var connection = connectionFactory();
 
@@ -23,7 +23,7 @@ internal static class Services {
 			.Select(GetReportAsync)
 			.ToArrayAsync(cancellationToken: ct);
 
-		return new BalanceSheetReports([..reports]);
+		return new BalanceSheetReports([.. reports]);
 
 		async ValueTask<ReportGroup> GetReportAsync(LocalDate thru, CancellationToken ct) {
 			var result = connection.QueryUnbufferedAsync<(int accountNumber, decimal balance)>(
@@ -42,7 +42,7 @@ internal static class Services {
 				return acc;
 			}, cancellationToken: ct);
 
-			return ReportGroup.Create(thru, [..lines]);
+			return ReportGroup.Create(thru, [.. lines]);
 		}
 	}
 }

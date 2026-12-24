@@ -1,6 +1,6 @@
 ﻿namespace Transacto.Testing;
 
-internal class TestSpecificationBuilderContext {
+internal sealed class TestSpecificationBuilderContext {
 	private readonly Fact[] _givens;
 	private readonly Fact[] _thens;
 	private readonly Exception _throws;

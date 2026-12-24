@@ -4,7 +4,7 @@ using Transacto.Testing;
 
 namespace Transacto.Application;
 
-internal class GeneralLedgerEntryTestRepository(IFactRecorder facts) : IGeneralLedgerEntryRepository {
+internal sealed class GeneralLedgerEntryTestRepository(IFactRecorder facts) : IGeneralLedgerEntryRepository {
 	private readonly FactRecorderRepository<GeneralLedgerEntry> _inner = new(facts);
 
 	public async ValueTask<GeneralLedgerEntry> Get(GeneralLedgerEntryIdentifier identifier,

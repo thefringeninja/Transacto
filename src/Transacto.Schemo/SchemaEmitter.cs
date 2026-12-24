@@ -141,14 +141,14 @@ internal sealed class SchemaEmitter {
 				declared.Add(declaration);
 				break;
 			case Kind.Array:
-				if (declaration.ArrayItemsType() is { } items) {
-					Collect(items.ReducedType, owner, declared, seen);
+				if (ItemsOf(declaration) is { } items) {
+					Collect(items, owner, declared, seen);
 				}
 
 				break;
 			case Kind.Map:
-				if (declaration.FallbackObjectPropertyType() is { } value) {
-					Collect(value.ReducedType, owner, declared, seen);
+				if (MapValueOf(declaration) is { } value) {
+					Collect(value, owner, declared, seen);
 				}
 
 				break;
@@ -166,7 +166,7 @@ internal sealed class SchemaEmitter {
 		}
 
 		if ((core & CoreTypes.Object) != 0 && core != CoreTypes.Any || declaration.HasPropertyDeclarations) {
-			if (declaration.IsMapObject() && !declaration.HasPropertyDeclarations) {
+			if (MapValueOf(declaration) is not null && !declaration.HasPropertyDeclarations) {
 				return Kind.Map;
 			}
 
@@ -182,6 +182,50 @@ internal sealed class SchemaEmitter {
 		}
 
 		return Kind.Primitive;
+	}
+
+	// Corvus only reports the items of a declaration that permits exactly one core type, so `["array","null"]`
+	// reads as having none. The keyword itself is not gated, so ask it directly for that one case.
+	private static TypeDeclaration? ItemsOf(TypeDeclaration declaration) {
+		if (declaration.ArrayItemsType() is { } items) {
+			return items.ReducedType;
+		}
+
+		if (!IsSingleTypeOrNull(declaration)) {
+			return null;
+		}
+
+		foreach (var keyword in declaration.Keywords().OfType<IArrayItemsTypeProviderKeyword>()) {
+			if (keyword.TryGetArrayItemsType(declaration, out var found) && found is not null) {
+				return found.ReducedType;
+			}
+		}
+
+		return null;
+	}
+
+	// The same gate applies to the value type of a map; see ItemsOf.
+	private static TypeDeclaration? MapValueOf(TypeDeclaration declaration) {
+		if (declaration.FallbackObjectPropertyType() is { } value) {
+			return value.ReducedType;
+		}
+
+		if (!IsSingleTypeOrNull(declaration)) {
+			return null;
+		}
+
+		foreach (var keyword in declaration.Keywords().OfType<IFallbackObjectPropertyTypeProviderKeyword>()) {
+			if (keyword.TryGetFallbackObjectPropertyType(declaration, out var found) && found is not null) {
+				return found.ReducedType;
+			}
+		}
+
+		return null;
+	}
+
+	private static bool IsSingleTypeOrNull(TypeDeclaration declaration) {
+		var all = declaration.ImpliedCoreTypes();
+		return (all & CoreTypes.Null) != 0 && (all & ~CoreTypes.Null).CountTypes() == 1;
 	}
 
 	private static IReadOnlyList<TypeDeclaration> Branches(TypeDeclaration declaration) {
@@ -229,14 +273,14 @@ internal sealed class SchemaEmitter {
 		var order = new List<string>();
 		var schema = declaration.LocatedSchema.Schema;
 		if (schema.ValueKind == JsonValueKind.Object && schema.TryGetProperty("properties", out var declared) &&
-		    declared.ValueKind == JsonValueKind.Object) {
+			declared.ValueKind == JsonValueKind.Object) {
 			order.AddRange(declared.EnumerateObject().Select(p => p.Name));
 		}
 
 		// A name that is only listed under `required` has no declared type; it is not a property of the record.
 		return properties
 			.Where(property => property.LocalOrComposed != LocalOrComposed.Local ||
-			                   order.Contains(property.JsonPropertyName))
+							   order.Contains(property.JsonPropertyName))
 			.Select((property, index) => (property, index))
 			.OrderBy(x => {
 				var position = order.IndexOf(x.property.JsonPropertyName);
@@ -260,6 +304,9 @@ internal sealed class SchemaEmitter {
 			}
 
 			builder.Append("\t[System.Runtime.Serialization.EnumMember(Value = @\"")
+				.Append(value.Replace("\"", "\"\"")).Append("\")]\n");
+			// System.Text.Json ignores EnumMember; without this the enum is written as its PascalCase member name.
+			builder.Append("\t[System.Text.Json.Serialization.JsonStringEnumMemberName(@\"")
 				.Append(value.Replace("\"", "\"\"")).Append("\")]\n");
 			builder.Append('\t').Append(member).Append(" = ").Append(index++.ToString(CultureInfo.InvariantCulture))
 				.Append(",\n");
@@ -294,7 +341,7 @@ internal sealed class SchemaEmitter {
 		var constant = ConstantString(type);
 		// Absent optional references read as null; value types keep their default so existing callers are unaffected.
 		var nullable = csharpType != "object" &&
-		               constant is null && (IsNullable(type) || !isRequired && !IsStruct(csharpType, kind));
+					   constant is null && (IsNullable(type) || !isRequired && !IsStruct(csharpType, kind));
 		var schema = type.LocatedSchema.Schema;
 
 		AppendDocumentation(builder, type, "\t");
@@ -418,7 +465,7 @@ internal sealed class SchemaEmitter {
 			builder.Append("[System.Text.Json.Serialization.JsonConverter(typeof(").Append(name).Append("JsonConverter))]\n");
 		}
 
-		builder.Append("public union ").Append(name).Append('(')
+		builder.Append("public partial union ").Append(name).Append('(')
 			.Append(string.Join(", ", branches.Select(b => TypeOf(b, item)))).Append(");\n\n");
 
 		if (discriminator is null) {
@@ -532,12 +579,12 @@ internal sealed class SchemaEmitter {
 			case Kind.Enum:
 				return QualifiedName(declaration, from);
 			case Kind.Array:
-				var items = declaration.ArrayItemsType();
-				var itemType = items is null ? "object" : TypeOf(items.ReducedType, from);
+				var items = ItemsOf(declaration);
+				var itemType = items is null ? "object" : TypeOf(items, from);
 				return $"{Immutable}.ImmutableArray<{itemType}>";
 			case Kind.Map:
-				var value = declaration.FallbackObjectPropertyType();
-				var valueType = value is null ? "object" : TypeOf(value.ReducedType, from);
+				var value = MapValueOf(declaration);
+				var valueType = value is null ? "object" : TypeOf(value, from);
 				return $"{Immutable}.ImmutableSortedDictionary<string, {valueType}>";
 		}
 
@@ -582,7 +629,7 @@ internal sealed class SchemaEmitter {
 	private static bool DeclaresInteger(TypeDeclaration declaration) {
 		var schema = declaration.LocatedSchema.Schema;
 		return schema.ValueKind == JsonValueKind.Object && schema.TryGetProperty("type", out var type) &&
-		       type.ValueKind == JsonValueKind.String && type.GetString() == "integer";
+			   type.ValueKind == JsonValueKind.String && type.GetString() == "integer";
 	}
 
 	private static bool IsValueType(string csharpType) =>
@@ -603,7 +650,7 @@ internal sealed class SchemaEmitter {
 	private static string NameOf(TypeDeclaration declaration) {
 		var schema = declaration.LocatedSchema.Schema;
 		if (schema.ValueKind == JsonValueKind.Object && schema.TryGetProperty("title", out var title) &&
-		    title.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(title.GetString())) {
+			title.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(title.GetString())) {
 			return Identifier.Pascal(title.GetString()!);
 		}
 
@@ -637,7 +684,7 @@ internal sealed class SchemaEmitter {
 	private static void AppendDocumentation(StringBuilder builder, TypeDeclaration declaration, string indent) {
 		var schema = declaration.LocatedSchema.Schema;
 		if (schema.ValueKind != JsonValueKind.Object || !schema.TryGetProperty("description", out var description) ||
-		    description.ValueKind != JsonValueKind.String) {
+			description.ValueKind != JsonValueKind.String) {
 			return;
 		}
 

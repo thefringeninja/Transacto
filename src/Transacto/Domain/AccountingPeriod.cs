@@ -4,20 +4,20 @@ using NodaTime.Text;
 namespace Transacto.Domain;
 
 public readonly struct AccountingPeriod : IEquatable<AccountingPeriod>, IComparable<AccountingPeriod> {
-	public static readonly AccountingPeriod Empty = default;
+	public static readonly AccountingPeriod Empty;
 	private static readonly YearMonthPattern Pattern = YearMonthPattern.CreateWithInvariantCulture("yyyyMM");
 
 	private readonly YearMonth _value;
-	
+
 	public int Year => _value.Year;
 	public int Month => _value.Month;
-	
+
 	public LocalDate FirstDay { get; }
 	public LocalDate LastDay { get; }
 
 	public LocalDate FirstDayOfQuarter { get; }
 	public LocalDate LastDayOfQuarter { get; }
-	
+
 	public int Quarter => _value.Month switch {
 		< 4 => 1,
 		>= 4 and < 7 => 2,
@@ -27,8 +27,8 @@ public readonly struct AccountingPeriod : IEquatable<AccountingPeriod>, ICompara
 
 	public static bool TryParse(string? period, out AccountingPeriod value) {
 		if (string.IsNullOrEmpty(period) || period.Length != 6 ||
-		    !int.TryParse(period[4..], out var month) ||
-		    !int.TryParse(period[..4], out var year)) {
+			!int.TryParse(period[4..], out var month) ||
+			!int.TryParse(period[..4], out var year)) {
 			value = default;
 			return false;
 		}

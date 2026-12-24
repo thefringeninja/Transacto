@@ -1,9 +1,8 @@
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
-using System.Data.SQLite;
 using Hallo;
-using KurrentDB.Client;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.Sqlite;
 using NodaTime;
 using Transacto.Domain;
 using Transacto.Framework;
@@ -15,7 +14,7 @@ using Transacto.Messages;
 
 namespace Transacto.Plugins.GeneralLedger;
 
-internal class GeneralLedger : IPlugin {
+internal sealed class GeneralLedger : IPlugin {
 	public string Name { get; } = nameof(GeneralLedger);
 	public IEnumerable<Type> MessageTypes => [];
 
@@ -32,20 +31,20 @@ internal class GeneralLedger : IPlugin {
 
 		builder.MapGet("", ([FromServices] InMemoryProjectionDatabase database,
 			[FromServices] IndexRepresentation representation) => {
-			var optionalPeriod = database.Get<CurrentPeriod>();
-			var optionalEntries = database.Get<UnclosedGeneralLedgerEntries>();
+				var optionalPeriod = database.Get<CurrentPeriod>();
+				var optionalEntries = database.Get<UnclosedGeneralLedgerEntries>();
 
-			var (period, checkpoint) = optionalPeriod switch {
-				Some<CurrentPeriod> some => (some.Value.Period, some.Value.Position.ToCheckpoint()),
-				None => (null, Checkpoint.None)
-			};
-			var entries = optionalEntries switch {
-				Some<UnclosedGeneralLedgerEntries> some => some.Value.NotClosed,
-				_ => ImmutableHashSet<Guid>.Empty
-			};
+				var (period, checkpoint) = optionalPeriod switch {
+					Some<CurrentPeriod> some => (some.Value.Period, some.Value.Position.ToCheckpoint()),
+					None => (null, Checkpoint.None)
+				};
+				var entries = optionalEntries switch {
+					Some<UnclosedGeneralLedgerEntries> some => some.Value.NotClosed,
+					_ => ImmutableHashSet<Guid>.Empty
+				};
 
-			return Results.Hal(new Index(entries, period, checkpoint.ToString()), checkpoint, representation);
-		});
+				return Results.Hal(new Index(entries, period, checkpoint.ToString()), checkpoint, representation);
+			});
 		builder.MapGet("/period", ([FromServices] InMemoryProjectionDatabase database) => database.Get<CurrentPeriod>() switch {
 			Some<CurrentPeriod> { Value: { Period: { } period, Position: var position } } => Results.Hal(
 				new Plugins.GeneralLedger.CurrentPeriod(period),
@@ -56,10 +55,10 @@ internal class GeneralLedger : IPlugin {
 			[FromServices] LedgerEntryIndex.SearchJournalEntriesAsync search,
 			[FromServices] LedgerEntryIndex.SearchResultsRepresentation representation,
 			CancellationToken ct) => {
-			var results = await search(prefix ?? "", ct);
+				var results = await search(prefix ?? "", ct);
 
-			return Results.Hal(results, Checkpoint.None, representation);
-		});
+				return Results.Hal(results, Checkpoint.None, representation);
+			});
 
 		builder.MapGet("/entries/{id:guid}",
 			async (Guid id, [FromServices] IGeneralLedgerEntryRepository repository, CancellationToken ct) => {
@@ -83,7 +82,7 @@ internal class GeneralLedger : IPlugin {
 		.AddSQLiteProjection<LedgerEntryIndex.LedgerEntryIndexProjection>()
 		.AddSingleton<LedgerEntryIndex.SearchJournalEntriesAsync>(provider => {
 			var connectionFactory =
-				provider.GetRequiredKeyedService<Func<SQLiteConnection>>(
+				provider.GetRequiredKeyedService<Func<SqliteConnection>>(
 					typeof(LedgerEntryIndex.LedgerEntryIndexProjection));
 
 			return async (prefix, ct) => {
@@ -91,7 +90,8 @@ internal class GeneralLedger : IPlugin {
 				await using var connection = connectionFactory();
 				await connection.OpenAsync(ct);
 
-				await using var command = new SQLiteCommand(connection) {
+				await using var command = new SqliteCommand {
+					Connection = connection,
 					CommandText = """
 					              SELECT COALESCE(reference_number, '') AS reference_number, general_ledger_entry_id, created_on
 					              FROM ledger_entry_index
@@ -166,24 +166,20 @@ internal class GeneralLedger : IPlugin {
 		.AddProcessManager<GeneralLedgerEntrySequenceNumberAllocatorModule>(
 			"generalLedgerEntrySequenceNumberAllocatorCheckpoint");
 
-	private record DeactivatedAccounts : MemoryReadModel {
-		public ImmutableHashSet<int> AccountNumbers { get; init; } = ImmutableHashSet<int>.Empty;
-	}
-
-	private record UnclosedGeneralLedgerEntries : MemoryReadModel {
+	private sealed record UnclosedGeneralLedgerEntries : MemoryReadModel {
 		public ImmutableHashSet<Guid> NotClosed { get; init; } = ImmutableHashSet<Guid>.Empty;
 
 		public ImmutableDictionary<string, ImmutableHashSet<Guid>> EntriesByPeriod { get; init; } =
 			ImmutableDictionary<string, ImmutableHashSet<Guid>>.Empty;
 	}
 
-	private record CurrentPeriod : MemoryReadModel {
+	private sealed record CurrentPeriod : MemoryReadModel {
 		public string? Period { get; init; }
 	}
 
-	private record Index(ImmutableHashSet<Guid> UnclosedGeneralLedgerEntryIds, string? Period, string Checkpoint);
+	private sealed record Index(ImmutableHashSet<Guid> UnclosedGeneralLedgerEntryIds, string? Period, string Checkpoint);
 
-	private class IndexRepresentation(SiteRoot siteRoot) : Hal<Index>, IHalState<Index>, IHalLinks<Index> {
+	private sealed class IndexRepresentation(SiteRoot siteRoot) : Hal<Index>, IHalState<Index>, IHalLinks<Index> {
 		public object StateFor(Index resource) => resource;
 
 		public IEnumerable<Link> LinksFor(Index resource) {

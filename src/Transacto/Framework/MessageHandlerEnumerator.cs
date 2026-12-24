@@ -7,7 +7,7 @@ public class MessageHandlerEnumerator<TReturn>(MessageHandler<TReturn>[] handler
 	private int _index = -1;
 
 	public bool MoveNext() => _index < handlers.Length &&
-	                          ++_index < handlers.Length;
+							  ++_index < handlers.Length;
 
 	public void Reset() => _index = -1;
 
@@ -20,6 +20,5 @@ public class MessageHandlerEnumerator<TReturn>(MessageHandler<TReturn>[] handler
 
 	object IEnumerator.Current => Current;
 
-	public void Dispose() {
-	}
+	public void Dispose() => GC.SuppressFinalize(this);
 }

@@ -7,7 +7,7 @@ using Transacto.Messages;
 
 namespace Transacto.Plugins.GeneralLedger;
 
-internal class GeneralLedgerModule : CommandHandlerModule {
+internal sealed class GeneralLedgerModule : CommandHandlerModule {
 	public GeneralLedgerModule(KurrentDBClient eventStore, IMessageTypeMapper messageTypeMapper,
 		ILogger<GeneralLedgerModule> logger) {
 		var handlers = new GeneralLedgerHandlers(
