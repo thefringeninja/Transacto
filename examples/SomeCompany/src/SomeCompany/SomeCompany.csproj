@@ -3,7 +3,6 @@
 		<OutputType>exe</OutputType>
 		<PreserveCompilationContext>true</PreserveCompilationContext>
 		<RootNamespace>SomeCompany</RootNamespace>
-		<NoWarn>NU1903</NoWarn>
 	</PropertyGroup>
 	<ItemGroup>
 		<PackageReference Include="Ductus.FluentDocker" Version="2.85.0" />
